@@ -1,0 +1,20 @@
+# 二进制产物与本地构建目录（预编译 exe 走 GitHub Releases，不进仓库）
+*.exe
+*.dll
+*.zip
+
+# 本地源码克隆与编译产物
+.build/
+target/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# 杂项
+*.log
+*.ppm
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

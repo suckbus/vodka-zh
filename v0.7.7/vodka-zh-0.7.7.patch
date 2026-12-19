@@ -1,0 +1,3446 @@
+diff --git a/apps/larp/src/hooks.rs b/apps/larp/src/hooks.rs
+index a347d43..dfb5d49 100644
+--- a/apps/larp/src/hooks.rs
++++ b/apps/larp/src/hooks.rs
+@@ -2102,7 +2102,7 @@ pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool
+         ),
+         Err(e) => {
+             println!("dlss           not used: frame_upscaler_fsr_render_size at title+{:#x} not placed: {e}", f.rva);
+-            larp_hle::dlss::not_used("a hook of the title's upscaler was not placed");
++            larp_hle::dlss::not_used("未能挂上游戏超分的钩子");
+             return false;
+         }
+     }
+@@ -2140,7 +2140,7 @@ pub fn upscaler_mode(base: usize, mode: &larp_game::hooks::UpscalerMode) -> bool
+         }
+         Err(e) => {
+             println!("dlss           not used: frame_upscaler_pick_mode at title+{:#x} not placed: {e}", f.rva);
+-            larp_hle::dlss::not_used("a hook of the title's upscaler was not placed");
++            larp_hle::dlss::not_used("未能挂上游戏超分的钩子");
+             false
+         }
+     }
+diff --git a/apps/larp/src/run.rs b/apps/larp/src/run.rs
+index 07b786f..098ea2d 100644
+--- a/apps/larp/src/run.rs
++++ b/apps/larp/src/run.rs
+@@ -430,7 +430,7 @@ fn dlss(hash: &str, image: &larp_loader::LoadedImage) -> Result<bool> {
+     };
+     const DLL: &str = "amd_fidelityfx_loader_xbox";
+     let Some(mode) = mode else {
+-        not_used("no hooks for this build (the upscaler's pick)");
++        not_used("此游戏版本没有可用钩子（超分选择）");
+         return Ok(false);
+     };
+     let imports = [
+@@ -440,7 +440,7 @@ fn dlss(hash: &str, image: &larp_loader::LoadedImage) -> Result<bool> {
+         ("ffxQuery", dlss::query as *const () as usize),
+     ];
+     if let Some((missing, _)) = imports.iter().find(|(symbol, _)| image.bound_import(DLL, symbol).is_none()) {
+-        not_used(&format!("no import {missing}"));
++        not_used(&format!("缺少导入函数 {missing}"));
+         return Ok(false);
+     }
+     // Each upscaler readied by itself: one missing leaves the other.
+@@ -463,7 +463,7 @@ fn dlss(hash: &str, image: &larp_loader::LoadedImage) -> Result<bool> {
+     }
+     if !ready {
+         crate::hooks::upscaler_fallback(image.base(), &mode);
+-        not_used("none of DLSS, FSR and XeSS is there");
++        not_used("DLSS、FSR、XeSS 都不可用");
+         return Ok(false);
+     }
+     // The imports first: only the FidelityFX path calls them, and it is not
+diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+index 92b988d..8c8914f 100644
+--- a/crates/larp-game/src/settings.rs
++++ b/crates/larp-game/src/settings.rs
+@@ -466,8 +466,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "resolution",
+         page: Page::Picture,
+-        label: "Resolution",
+-        about: "Output size the title renders at: its window, its back buffers and the targets sized from the output (the render size is a part of it).",
++        label: "分辨率",
++        about: "游戏输出的尺寸：窗口、后台缓冲及按输出缩放的渲染目标（实际渲染尺寸是它的一部分）。",
+         // video.resolutionFullscreen: frame_settings_fill_device_cfg copies
+         // it into the device config and takes the mode of that size from
+         // the title's own fixed list ([`TITLE_SIZES`]; one not in it
+@@ -492,14 +492,14 @@ pub const SETTINGS: &[Setting] = &[
+             c("1280x800", size(1280, 800)),
+             c("1280x720", size(1280, 720)),
+         ],
+-        when: When::Start("the title makes its window and back buffers at this size once, at start"),
++        when: When::Start("游戏只在启动时按此尺寸创建窗口与后台缓冲"),
+         env: Some("LARP_RESOLUTION"),
+     },
+     Setting {
+         key: "display_mode",
+         page: Page::Picture,
+-        label: "Window mode",
+-        about: "Borderless: fills the whole monitor with Direct Flip and instant Alt+Tab (default). Windowed: standard movable window with a frame. Alt+Enter toggles while playing.",
++        label: "窗口模式",
++        about: "无边框：铺满整屏，Direct Flip，Alt+Tab 瞬切（默认）。窗口：可移动的带框窗口。游戏中 Alt+Enter 切换。",
+         target: Target::DisplayMode,
+         choices: &[c("borderless", 1.0), c("windowed", 0.0)],
+         when: When::Now,
+@@ -509,10 +509,10 @@ pub const SETTINGS: &[Setting] = &[
+         key: "hdr",
+         page: Page::Picture,
+         label: "HDR10",
+-        about: "HDR10 output (BT.2020 PQ). Requires Windows HDR turned on for your display; falls back cleanly to SDR otherwise.",
++        about: "HDR10 输出（BT.2020 PQ）。需在 Windows 中为显示器开启 HDR，否则自动回落到 SDR。",
+         target: Target::Hdr,
+         choices: &[c("off", 0.0), c("on", 1.0)],
+-        when: When::Start("the title queries HDR capability once at startup"),
++        when: When::Start("游戏只在启动时查询一次 HDR 支持"),
+         env: Some("LARP_HDR"),
+     },
+     // The title's HDR fields, in its graphics part beside gamma: the
+@@ -524,8 +524,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "hdr_peak_brightness",
+         page: Page::Picture,
+-        label: "HDR peak brightness",
+-        about: "Brightest highlights in HDR, in nits. Set it to your display's peak brightness. The game's default is 1000.",
++        label: "HDR 峰值亮度",
++        about: "HDR 最亮的高光，单位尼特。设为显示器的峰值亮度。游戏默认 1000。",
+         // graphics.hdrPeakBrightness (the title's default,
+         // hdrPeakBrightnessGameDefaultNits, is 1000): the brightest pixel
+         // went to about 450, 1050 and 1950 nits at 400, 1000 and 2000,
+@@ -539,8 +539,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "hdr_black_level",
+         page: Page::Picture,
+-        label: "HDR black level",
+-        about: "How dark the shadows get in HDR. Lower gives deeper blacks. The game's default is 50.",
++        label: "HDR 黑位",
++        about: "HDR 下阴影能压到多黑，越低越黑。游戏默认 50。",
+         // graphics.hdrBlackLevels: the darkest pixel went to about 0.21,
+         // 0.34 and 1.1 nits at 0, 50 and 100, the 0.1th percentile to
+         // 0.59, 0.75 and 1.37; the brighter pixels stayed.
+@@ -552,8 +552,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "hdr_brightness",
+         page: Page::Picture,
+-        label: "HDR brightness",
+-        about: "Overall brightness of the picture in HDR. Highlights stay under the peak brightness. The game's default is 50.",
++        label: "HDR 亮度",
++        about: "HDR 画面整体亮度，高光不超过峰值亮度。游戏默认 50。",
+         // graphics.hdrIntensity: the median went to about 9, 55 and 91
+         // nits at 0, 50 and 100; the brightest pixel stayed under the
+         // peak brightness (about 1020 nits at 100 with a 1000 peak).
+@@ -565,8 +565,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "hdr_paper_white",
+         page: Page::Picture,
+-        label: "HDR HUD brightness",
+-        about: "Brightness of the HUD, the game's menus and the F9 and F10 overlays in HDR, in nits. The default is 150.",
++        label: "HDR HUD 亮度",
++        about: "HDR 下 HUD、游戏菜单及 F9/F10 覆盖层的亮度，单位尼特。默认 150。",
+         target: Target::HdrPaperWhite,
+         choices: HDR_PAPER_WHITES,
+         when: When::Now,
+@@ -575,8 +575,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "frame_rate",
+         page: Page::Picture,
+-        label: "Frame-rate cap",
+-        about: "Frames a second the title aims for: the frame interval it asks for and the least step of its game clock.",
++        label: "帧率上限",
++        about: "游戏目标帧率：决定它请求的帧间隔和游戏时钟的最小步进。",
+         // video.frameRateLimit: frame_settings_apply_display_q makes the
+         // target interval and the game timer's least step from it at
+         // every apply.
+@@ -588,8 +588,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "upscaler",
+         page: Page::Picture,
+-        label: "Upscaler",
+-        about: "Game Default (TAAU) uses the game's upscaler. At 1920x1080 it renders at 1280x720. Select DLSS, FSR or XeSS to change the render scale.",
++        label: "超分辨率",
++        about: "游戏默认 (TAAU) 用游戏自带超分，1080p 下渲染 720p。选 DLSS、FSR 或 XeSS 可改渲染比例。",
+         target: Target::Upscaler,
+         choices: &[c("off", 0.0), c("dlss", 1.0), c("fsr", 2.0), c("xess", 3.0)],
+         when: When::Reset,
+@@ -598,8 +598,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "upscaler_mode",
+         page: Page::Picture,
+-        label: "Upscaler mode",
+-        about: "Series S defaults to Quality (1280x720 at 1920x1080), Series X to Performance. Native DLAA on Series S is experimental up to 2560x1440.",
++        label: "超分档位",
++        about: "Series S 默认质量（1080p 渲染 720p），Series X 默认性能。Series S 的原生 DLAA 最高 2560x1440，属实验性。",
+         target: Target::UpscalerScale,
+         choices: &[
+             c("native", 1.0),
+@@ -615,8 +615,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "upscaler_sharpening",
+         page: Page::Picture,
+-        label: "Upscaler sharpening",
+-        about: "Sharpening strength for the upscaled picture (off to 1.0): runs AMD RCAS or CAS under DLSS, FSR's own RCAS under FSR, none with the title's own upscaler.",
++        label: "超分锐化",
++        about: "超分画面的锐化强度（关到 1.0）：DLSS 下用 AMD RCAS 或 CAS，FSR 用自带 RCAS，游戏自带超分不锐化。",
+         target: Target::Sharpening,
+         choices: &[
+             c("off", 0.0),
+@@ -637,8 +637,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "upscaler_sharpener",
+         page: Page::Picture,
+-        label: "DLSS sharpener",
+-        about: "Sharpening filter used with DLSS: AMD RCAS (anti-ringing + denoise, default) or AMD CAS (contrast-adaptive micro-contrast). Switches live.",
++        label: "DLSS 锐化滤镜",
++        about: "DLSS 使用的锐化滤镜：AMD RCAS（抗振铃+降噪，默认）或 AMD CAS（对比度自适应微对比）。可实时切换。",
+         target: Target::Sharpener,
+         choices: &[c("rcas", 0.0), c("cas", 1.0)],
+         when: When::Now,
+@@ -647,8 +647,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "ray_reconstruction",
+         page: Page::Picture,
+-        label: "Ray Reconstruction",
+-        about: "Use DLSS to denoise ray-traced reflections and shadows. Requires nvngx_dlssd.dll. The title's spatial filters are configured at startup.",
++        label: "光线重建",
++        about: "用 DLSS 为光追反射和阴影降噪。需要 nvngx_dlssd.dll。游戏的空间滤波在启动时配置。",
+         target: Target::RayReconstruction,
+         choices: &[c("off", 0.0), c("on", 1.0)],
+         when: When::Now,
+@@ -657,8 +657,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "neural_rendering",
+         page: Page::Picture,
+-        label: "Neural Rendering (DLSS 5)",
+-        about: "Off by default. Native Windows + upscaler. Get Runtimes in System. RTX 50 uses NVIDIA-signed NGX. RTX 20/30/40 uses hash-pinned openNR.",
++        label: "神经渲染 (DLSS 5)",
++        about: "默认关闭。Windows 原生 + 超分。在「系统」页获取运行库。RTX 50 用 NVIDIA 签名的 NGX，RTX 20/30/40 用哈希锁定的 openNR。",
+         target: Target::NeuralRendering,
+         choices: &[c("off", 0.0), c("on", 1.0)],
+         when: When::Now,
+@@ -667,8 +667,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "neural_rendering_scale",
+         page: Page::Picture,
+-        label: "Neural Rendering resolution",
+-        about: "Sets the model resolution. Lower settings reduce GPU work and fine detail. The display resolution stays the same.",
++        label: "神经渲染分辨率",
++        about: "设置模型分辨率。档位越低 GPU 负担和细节越少，显示分辨率不变。",
+         target: Target::NeuralRenderingScale,
+         choices: &[c("100%", 1.0), c("75%", 0.75), c("50%", 0.5), c("25%", 0.25)],
+         when: When::Now,
+@@ -677,8 +677,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "frame_generation",
+         page: Page::Picture,
+-        label: "Frame generation",
+-        about: "Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR is 2x; XeSS is 2x on NVIDIA/AMD and up to 4x on Intel Arc). Needs DLSS, FSR or XeSS upscaling.",
++        label: "帧生成",
++        about: "在游戏帧之间插入画面：每帧插 1/2/3 张（2x 到 4x；FSR 为 2x；XeSS 在 NVIDIA/AMD 为 2x，Intel Arc 最高 4x）。需开启 DLSS/FSR/XeSS 超分。",
+         target: Target::FrameGeneration,
+         choices: &[c("off", 0.0), c("2x", 1.0), c("3x", 2.0), c("4x", 3.0)],
+         when: When::Now,
+@@ -687,8 +687,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "frame_generator",
+         page: Page::Picture,
+-        label: "Frame generator",
+-        about: "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (Streamline; RTX 40/50 or MFG-Unlocker), AMD FSR (2x on any card), or Intel XeSS (2x on NVIDIA/AMD, 2x-4x on Intel Arc; libxess_fg.dll + libxell.dll in xess\\ beside vodka.exe; takes effect on restart).",
++        label: "帧生成器",
++        about: "插帧由谁生成：DLSS 帧生成（Streamline；RTX 40/50 或 MFG-Unlocker）、AMD FSR（2x）或 Intel XeSS（需运行库，重启生效）。",
+         target: Target::FrameGenerator,
+         choices: &[c("dlss", 1.0), c("fsr", 2.0), c("xess", 3.0)],
+         when: When::Now,
+@@ -698,7 +698,7 @@ pub const SETTINGS: &[Setting] = &[
+         key: "reflex",
+         page: Page::Picture,
+         label: "NVIDIA Reflex",
+-        about: "The driver starts each frame's game tick as late as the card can take the frame, so what the pad does shows sooner. Boost also holds the card at its highest clock. NVIDIA cards.",
++        about: "驱动尽可能晚启动每帧的游戏逻辑，让操作更快反映到画面。Boost 还会把显卡保持在最高频率。仅 NVIDIA 显卡。",
+         target: Target::Reflex,
+         choices: &[c("off", 0.0), c("on", 1.0), c("boost", 2.0)],
+         when: When::Now,
+@@ -707,8 +707,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "frame_warp",
+         page: Page::Picture,
+-        label: "Reflex 2 Frame Warp",
+-        about: "Experimental. Warps the 3D view to your aim. RTX, nvngx_latewarp.dll and an upscaler. Alone or with DLSS FG, not FSR/XeSS FG. Off by default.",
++        label: "Reflex 2 帧扭曲",
++        about: "实验性。按瞄准方向扭曲 3D 视角。需 RTX、nvngx_latewarp.dll 和超分。可单独用或配 DLSS 帧生成，不支持 FSR/XeSS 帧生成。默认关。",
+         target: Target::FrameWarp,
+         choices: &[c("off", 0.0), c("on", 1.0)],
+         when: When::Now,
+@@ -717,8 +717,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "frame_warp_reach",
+         page: Page::Picture,
+-        label: "Frame Warp reach",
+-        about: "Degrees Frame Warp may turn a frame (less in 3rd person, vehicles, low FPS). Above 1.9 leaves NGX's cleanest kernel: more edge smear.",
++        label: "帧扭曲角度",
++        about: "每帧允许扭曲的角度（第三人称、载具、低帧率时更小）。超过 1.9 会离开 NGX 最干净的核，边缘拖影更多。",
+         target: Target::FrameWarpReach,
+         choices: &[c("1.0", 1.0), c("1.5", 1.5), c("1.9", 1.9), c("2.5", 2.5), c("3.0", 3.0), c("4.0", 4.0)],
+         when: When::Now,
+@@ -727,8 +727,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "texture_detail",
+         page: Page::Picture,
+-        label: "Texture detail",
+-        about: "Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card. For a card whose memory fills (the VRAM row of the panel, F9).",
++        label: "纹理细节",
++        about: "流式纹理比游戏要求粗 1 到 2 级，所有距离生效：每降一级，近处纹理显存约减四分之三。适合显存吃满的显卡（见 F9 显存行）。",
+         target: Target::TextureDetail,
+         choices: &[c("full", 0.0), c("1 level down", 1.0), c("2 levels down", 2.0)],
+         when: When::Now,
+@@ -737,18 +737,18 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "depth_of_field",
+         page: Page::Picture,
+-        label: "Depth of field",
+-        about: "Experimental. Off: no depth-of-field blur, everything stays in focus.",
++        label: "景深",
++        about: "实验性。关：没有景深模糊，画面全部保持清晰。",
+         target: Target::ScreenEffect(ScreenEffect::DepthOfField),
+         choices: SWITCH,
+-        when: When::Start("the title's shaders are translated with it once, at start"),
++        when: When::Start("启动时按此选项翻译一次着色器"),
+         env: Some("LARP_DEPTH_OF_FIELD"),
+     },
+     Setting {
+         key: "first_person",
+         page: Page::Picture,
+-        label: "First-person view",
+-        about: "Switches to the character's view on foot and while driving. F7 also toggles it. Game build 1.0.2.1 only.",
++        label: "第一人称视角",
++        about: "步行和驾驶时切到角色第一人称。F7 也可切换。仅支持游戏 1.0.2.1。",
+         target: Target::FirstPerson,
+         choices: SWITCH,
+         when: When::Now,
+@@ -757,8 +757,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "first_person_fov",
+         page: Page::Picture,
+-        label: "First-person FOV",
+-        about: "Base horizontal field of view at 16:9. Zoom still works.",
++        label: "第一人称视野",
++        about: "16:9 下的基础水平视野，缩放仍然生效。",
+         target: Target::FirstPersonFov,
+         choices: numbers![
+             70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+@@ -773,48 +773,48 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "vignette",
+         page: Page::Picture,
+-        label: "Vignette",
+-        about: "Experimental. Off: the corners of the picture are not darkened (the final pass runs a little slower).",
++        label: "暗角",
++        about: "实验性。关：画面四角不再压暗（最终通道会稍慢）。",
+         target: Target::ScreenEffect(ScreenEffect::Vignette),
+         choices: SWITCH,
+-        when: When::Start("the title's shaders are translated with it once, at start"),
++        when: When::Start("启动时按此选项翻译一次着色器"),
+         env: Some("LARP_VIGNETTE"),
+     },
+     Setting {
+         key: "aim_vignette",
+         page: Page::Picture,
+-        label: "Aim and speed vignette",
+-        about: "Experimental, game build 1.0.2.1 only. Off: no dark vignette when aiming or moving fast; the exposure then stays as it is too.",
++        label: "瞄准与高速暗角",
++        about: "实验性，仅游戏 1.0.2.1。关：瞄准或高速移动时没有额外暗角，曝光也不再变化。",
+         target: Target::ScreenEffect(ScreenEffect::AimVignette),
+         choices: SWITCH,
+-        when: When::Start("the title's code is patched for it once, before it runs"),
++        when: When::Start("运行前对游戏代码打一次补丁"),
+         env: Some("LARP_AIM_VIGNETTE"),
+     },
+     Setting {
+         key: "dark_edges",
+         page: Page::Picture,
+-        label: "Dark screen edges",
+-        about: "Experimental, partial: if square blocks show, turn it back on. Off: the top, bottom and sides are not darkened.",
++        label: "屏幕边缘压暗",
++        about: "实验性，部分生效：若出现方块请重新打开。关：上下左右边缘不压暗。",
+         target: Target::ScreenEffect(ScreenEffect::DarkEdges),
+         choices: SWITCH,
+-        when: When::Start("the title's shaders are translated with it once, at start"),
++        when: When::Start("启动时按此选项翻译一次着色器"),
+         env: Some("LARP_DARK_EDGES"),
+     },
+     Setting {
+         key: "heat_haze",
+         page: Page::Picture,
+-        label: "Heat haze",
+-        about: "Experimental. Off: skips heat shimmer distortion while keeping sky and atmosphere intact.",
++        label: "热浪扭曲",
++        about: "实验性。关：跳过热浪折射扭曲，保留天空与大气。",
+         target: Target::ScreenEffect(ScreenEffect::HeatHaze),
+         choices: SWITCH,
+-        when: When::Start("the title's shaders are translated with it once, at start"),
++        when: When::Start("启动时按此选项翻译一次着色器"),
+         env: Some("LARP_HEAT_HAZE"),
+     },
+     Setting {
+         key: "draw_scale",
+         page: Page::Picture,
+-        label: "Draw distance scale",
+-        about: "Scales object and grass detail distances and raises small-object culling below 100% to cut CPU draw calls live.",
++        label: "绘制距离比例",
++        about: "缩放物体与草地细节距离，低于 100% 时提前剔除小物体，实时降低 CPU 绘制调用。",
+         target: Target::DrawScale,
+         choices: DRAW_SCALE,
+         when: When::Now,
+@@ -823,8 +823,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "crowd_density",
+         page: Page::Picture,
+-        label: "Crowd density",
+-        about: "Scales ambient pedestrian and scenario spawn density live (0% to 150%) to cut CPU AI and draw load (1.0.2.1).",
++        label: "人群密度",
++        about: "实时缩放行人和剧情人群的生成密度（0%–150%），降低 CPU AI 与绘制负载（1.0.2.1）。",
+         target: Target::CrowdDensity,
+         choices: DENSITY_SCALE,
+         when: When::Now,
+@@ -833,8 +833,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "traffic_density",
+         page: Page::Picture,
+-        label: "Traffic density",
+-        about: "Scales road and parked vehicle spawn density live (0% to 150%) to cut CPU simulation and draw load (1.0.2.1).",
++        label: "交通密度",
++        about: "实时缩放道路与停放车辆的生成密度（0%–150%），降低 CPU 模拟与绘制负载（1.0.2.1）。",
+         target: Target::TrafficDensity,
+         choices: DENSITY_SCALE,
+         when: When::Now,
+@@ -843,8 +843,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "scaling_mode",
+         page: Page::Picture,
+-        label: "Render scale (title's)",
+-        about: "The title's own render size as a part of the output size; while DLSS or FSR upscales its size is used instead.",
++        label: "渲染比例（游戏）",
++        about: "游戏自带渲染尺寸占输出的比例；启用 DLSS 或 FSR 超分时改用它们的尺寸。",
+         // advancedGraphics.scalingMode: frame_render_ratio_by_mode_q.
+         target: field(0x594, Kind::I32),
+         choices: &[
+@@ -866,8 +866,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "taa",
+         page: Page::Picture,
+-        label: "Temporal anti-aliasing",
+-        about: "The title's temporal anti-aliasing: 0 turns it off, above 0 on (1 is the title's default).",
++        label: "时间抗锯齿",
++        about: "游戏自带的时间抗锯齿：0 关闭，大于 0 开启（1 为游戏默认）。",
+         // graphics.taa: frame_settings_apply_sharpen_taa_fsr (> 0, == 1).
+         target: field(0x4CC, Kind::I32),
+         choices: &[c("0", 0.0), c("1", 1.0), c("2", 2.0)],
+@@ -877,8 +877,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "motion_blur",
+         page: Page::Picture,
+-        label: "Motion blur",
+-        about: "The title's motion blur.",
++        label: "动态模糊",
++        about: "游戏自带的动态模糊。",
+         // advancedGraphics.motionBlur: frame_settings_apply_motion_blur.
+         target: field(0x56C, Kind::Bool),
+         choices: SWITCH,
+@@ -888,8 +888,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "motion_blur_limit",
+         page: Page::Picture,
+-        label: "Motion blur limit",
+-        about: "Longest blur, the limit of the motion blur's length (the title's default is 16).",
++        label: "动态模糊上限",
++        about: "模糊最长长度，即动态模糊长度的上限（游戏默认 16）。",
+         // advancedGraphics.motionBlurLimit: read every frame by
+         // frame_settings_apply_motion_blur.
+         target: field(0x570, Kind::F32),
+@@ -900,8 +900,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "motion_blur_scale",
+         page: Page::Picture,
+-        label: "Motion blur scale",
+-        about: "Strength of the motion blur, a factor on its length (the title's default is 1).",
++        label: "动态模糊强度",
++        about: "动态模糊强度，长度的乘数（游戏默认 1）。",
+         target: field(0x574, Kind::F32),
+         choices: &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0)],
+         when: When::Now,
+@@ -910,8 +910,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "gamma",
+         page: Page::Picture,
+-        label: "Gamma",
+-        about: "The picture's gamma, 2.4 at the title's default of 15 (gamma x 0.0533 + 1.6).",
++        label: "伽马",
++        about: "画面伽马值，游戏默认 15 时为 2.4（伽马 = 数值 x 0.0533 + 1.6）。",
+         // graphics.gamma: frame_render_settings_init_q at the renderer's
+         // start, and frame_settings_listener_gamma_q, a listener of the
+         // settings manager's, at every apply that changes it.
+@@ -929,8 +929,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "sync_interval",
+         page: Page::Picture,
+-        label: "Sync interval",
+-        about: "Display refreshes a frame; it sets the frame rate only while the frame-rate cap is 0.",
++        label: "垂直同步间隔",
++        about: "一帧占几次显示刷新；仅在帧率上限为 0 时决定帧率。",
+         // video.vSync: frame_settings_target_fps.
+         target: field(0x664, Kind::U32),
+         choices: &[c("1", 1.0), c("2", 2.0), c("3", 3.0), c("4", 4.0)],
+@@ -940,8 +940,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "rain_fix",
+         page: Page::Picture,
+-        label: "Rain Fix override (F10)",
+-        about: "Default follows the launcher. On or Off overrides it immediately. Missions and cutscenes keep their own rain.",
++        label: "雨修复覆盖 (F10)",
++        about: "默认跟随启动器。开或关立即覆盖。任务与过场保留各自的雨效。",
+         target: Target::RainFix,
+         choices: SWITCH,
+         when: When::Now,
+@@ -950,8 +950,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "panel_scale",
+         page: Page::Picture,
+-        label: "Performance overlay size",
+-        about: "Resize the F9 performance overlay and its text. Large sizes shrink to fit the screen.",
++        label: "性能面板大小",
++        about: "调整 F9 性能面板及文字大小。过大时会缩小以适配屏幕。",
+         target: Target::PanelScale,
+         choices: PANEL_SCALES,
+         when: When::Now,
+@@ -960,8 +960,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "perf_alerts",
+         page: Page::Picture,
+-        label: "Perf Alerts",
+-        about: "Auto warns only when VRAM, memory or shader compiling hurts FPS (F11 hides it). Always shows what limits FPS at the top. Off: none.",
++        label: "性能告警",
++        about: "自动：仅当显存、内存或着色器编译影响帧率时提示（F11 关闭）。总是：顶部始终显示限帧原因。关：不显示。",
+         target: Target::PerfAlerts,
+         choices: PERF_ALERTS,
+         when: When::Now,
+@@ -970,8 +970,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "left_stick_sensitivity",
+         page: Page::Picture,
+-        label: "Left stick sensitivity",
+-        about: "Controller only. Below 100%, a full push reduces movement and steering.",
++        label: "左摇杆灵敏度",
++        about: "仅手柄。低于 100% 时推满也会降低移动与转向速度。",
+         target: Target::StickSensitivity(Stick::Left),
+         choices: STICK_SCALES,
+         when: When::Now,
+@@ -980,8 +980,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "left_stick_curve",
+         page: Page::Picture,
+-        label: "Left stick curve",
+-        about: "Controller only. Quadratic softens small moves and keeps the full push.",
++        label: "左摇杆曲线",
++        about: "仅手柄。二次曲线柔化小幅推动，推满时不变。",
+         target: Target::StickCurve(Stick::Left),
+         choices: STICK_CURVES,
+         when: When::Now,
+@@ -990,8 +990,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "right_stick_sensitivity",
+         page: Page::Picture,
+-        label: "Right stick sensitivity",
+-        about: "Controller only. Below 100%, a full push turns the camera more slowly.",
++        label: "右摇杆灵敏度",
++        about: "仅手柄。低于 100% 时推满转动视角更慢。",
+         target: Target::StickSensitivity(Stick::Right),
+         choices: STICK_SCALES,
+         when: When::Now,
+@@ -1000,8 +1000,8 @@ pub const SETTINGS: &[Setting] = &[
+     Setting {
+         key: "right_stick_curve",
+         page: Page::Picture,
+-        label: "Right stick curve",
+-        about: "Controller only. Quadratic softens small moves and keeps the full push.",
++        label: "右摇杆曲线",
++        about: "仅手柄。二次曲线柔化小幅推动，推满时不变。",
+         target: Target::StickCurve(Stick::Right),
+         choices: STICK_CURVES,
+         when: When::Now,
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index 5fae165..db19226 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -641,7 +641,7 @@ pub fn texture_drop_status() -> String {
+     if TEXTURE_DROP_PLACED.load(Relaxed) {
+         String::new()
+     } else {
+-        "not in effect: the title's band choice is not the layer's on this build".to_owned()
++        "未生效：此游戏版本的纹理分级不由本层控制".to_owned()
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 0b3dfca..5c9611c 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -116,7 +116,7 @@ fn name(upscaler: u32) -> &'static str {
+         DLSS => "DLSS",
+         FSR => "FSR",
+         XESS => "XeSS",
+-        _ => "the title's own",
++        _ => "游戏自带",
+     }
+ }
+ 
+@@ -262,8 +262,8 @@ pub fn live() -> bool {
+ fn unavailable(asked: u32, why: &str, missing: &[OnceLock<String>]) -> String {
+     let detail = asked.checked_sub(1).and_then(|i| missing.get(i as usize)).and_then(OnceLock::get);
+     match detail {
+-        Some(error) => format!("Not there: {why}. {}: {error}.", name(asked)),
+-        None => format!("Not there: {why}."),
++        Some(error) => format!("不可用：{why}。{}：{error}。", name(asked)),
++        None => format!("不可用：{why}。"),
+     }
+ }
+ 
+@@ -277,20 +277,20 @@ pub fn status() -> String {
+     let mut said = Vec::new();
+     let asked = ASKED_UPSCALER.load(Relaxed);
+     if matches!(asked, DLSS | FSR | XESS) && !ready(asked) {
+-        let why = MISSING[asked as usize - 1].get().map_or("not readied", String::as_str);
+-        said.push(format!("{} not there: {why}.", name(asked)));
++        let why = MISSING[asked as usize - 1].get().map_or("未就绪", String::as_str);
++        said.push(format!("{} 不可用：{why}。", name(asked)));
+     }
+     match TAKEN.load(Relaxed) {
+         taken if taken != NOT_TAKEN && taken != asked_for() => {
+-            said.push(if live() { "Waits for the title's frame reset." } else { "Taken at the next start." }.to_owned());
++            said.push(if live() { "等待游戏帧重置后生效。" } else { "下次启动时生效。" }.to_owned());
+         }
+         taken if taken != NOT_TAKEN && native_fallback(taken) => {
+-            said.push("Series S native mode unavailable. Using Quality.".to_owned());
++            said.push("Series S 原生模式不可用，改用质量档。".to_owned());
+         }
+         taken => match upscaler_of(if taken == NOT_TAKEN { asked_for() } else { taken }) {
+-            DLSS => said.push("DLSS answers.".to_owned()),
+-            FSR => said.push(crate::fsr::version().map_or("FSR answers.".to_owned(), |v| format!("FSR {v} answers."))),
+-            XESS => said.push(crate::xess::version().map_or("XeSS answers.".to_owned(), |v| format!("XeSS {v} answers."))),
++            DLSS => said.push("由 DLSS 输出。".to_owned()),
++            FSR => said.push(crate::fsr::version().map_or("由 FSR 输出。".to_owned(), |v| format!("由 FSR {v} 输出。"))),
++            XESS => said.push(crate::xess::version().map_or("由 XeSS 输出。".to_owned(), |v| format!("由 XeSS {v} 输出。"))),
+             _ => {}
+         },
+     }
+@@ -720,7 +720,7 @@ fn load_core() -> Result<(usize, String), String> {
+         }
+         tried.push(path);
+     }
+-    Err(format!("no NGX core ({})", tried.join(", ")))
++    Err(format!("未找到 NGX 核心（{}）", tried.join("、")))
+ }
+ 
+ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
+@@ -728,7 +728,7 @@ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
+     // SAFETY: a loaded module and a terminated name.
+     match unsafe { GetProcAddress(module as _, name.as_ptr().cast()) } {
+         Some(f) => Ok(f as usize),
+-        None => Err(format!("the NGX core has no {}", name.to_string_lossy())),
++        None => Err(format!("NGX 核心缺少 {}", name.to_string_lossy())),
+     }
+ }
+ 
+@@ -812,9 +812,9 @@ fn rr_runtime_present(model: Option<&str>) -> bool {
+ /// Err: why DLSS is not used.
+ pub fn prepare() -> Result<String, String> {
+     let _zone = larp_tracy::zone!("upscaler: prepare");
+-    let host = crate::host::host().ok_or("no host D3D12 device")?;
++    let host = crate::host::host().ok_or("没有可用的 D3D12 设备")?;
+     if crate::vendor::policy().vendor != crate::vendor::Vendor::Nvidia {
+-        return Err("DLSS requires an NVIDIA adapter".to_owned());
++        return Err("DLSS 需要 NVIDIA 显卡".to_owned());
+     }
+     let (module, core) = load_core()?;
+     let init = export(module, c"NVSDK_NGX_D3D12_Init_ProjectID")?;
+@@ -896,15 +896,15 @@ pub fn prepare() -> Result<String, String> {
+         )
+     };
+     if !succeeded(result) {
+-        return Err(format!("NGX init refused ({result:#x}; core {core})"));
++        return Err(format!("NGX 初始化被拒（{result:#x}；核心 {core}）"));
+     }
+     let held = lock();
+-    let layout = probe(allocate, destroy).ok_or("NGX's parameter maps have neither known layout")?;
++    let layout = probe(allocate, destroy).ok_or("NGX 参数表布局未知")?;
+     let mut caps = std::ptr::null_mut();
+     // SAFETY: the export; it writes the map's pointer.
+     let result = unsafe { get_capability(&mut caps) };
+     if !succeeded(result) || caps.is_null() {
+-        return Err(format!("NGX gave no capability parameters ({result:#x})"));
++        return Err(format!("NGX 未返回能力参数（{result:#x}）"));
+     }
+     let map = Map { params: caps, layout };
+     let available = map.get_i32(c"SuperSampling.Available");
+@@ -916,13 +916,12 @@ pub fn prepare() -> Result<String, String> {
+     unsafe { destroy(caps) };
+     drop(held);
+     if old_driver.is_some_and(|v| v != 0) {
+-        return Err("DLSS needs a newer driver".to_owned());
++        return Err("DLSS 需要更新的显卡驱动".to_owned());
+     }
+     if available != Some(1) {
+         return Err(format!(
+-            "DLSS is not available (SuperSampling.Available {available:?}, FeatureInitResult {init_result:?}; \
+-             model folder {})",
+-            model.as_deref().unwrap_or("none: LARP_DLSS_PATH unset")
++            "DLSS 不可用（SuperSampling.Available {available:?}，FeatureInitResult {init_result:?}；模型目录 {}）",
++            model.as_deref().unwrap_or("无：未设置 LARP_DLSS_PATH")
+         ));
+     }
+     let preset = preset();
+diff --git a/crates/larp-gpu/src/dlss/nr.rs b/crates/larp-gpu/src/dlss/nr.rs
+index f562807..e48a5a6 100644
+--- a/crates/larp-gpu/src/dlss/nr.rs
++++ b/crates/larp-gpu/src/dlss/nr.rs
+@@ -224,7 +224,7 @@ pub fn begin_run(marker: PathBuf, build: &'static str) {
+         Ok(mut run) => {
+             match run.start() {
+                 Ok(true) => {}
+-                Ok(false) => give_up("Previous NR session was interrupted".into()),
++                Ok(false) => give_up("上次神经渲染会话被中断".into()),
+                 Err(e) => session_error("Cannot check the NR session marker", e),
+             }
+             let _ = RUN.set(Mutex::new(run));
+@@ -378,16 +378,16 @@ impl Tuning {
+ }
+ 
+ fn feature_creation_error(result: u32) -> String {
+-    format!("NR {result:#x}. Check driver and Get Runtimes")
++    format!("神经渲染错误 {result:#x}，请检查驱动并获取运行库")
+ }
+ 
+ fn failure_status(why: &str) -> String {
+     // One 74-column F10 row. Long driver errors remain in the local log.
+-    let message = format!("{why}. Restart to retry.");
+-    if message.chars().count() <= 74 {
++    let message = format!("{why}。重启后重试。");
++    if crate::overlay::text_columns(&message) <= 74 {
+         message
+     } else {
+-        "Unavailable. See local log for details. Restart to retry.".into()
++        "不可用，详见本地日志。重启后重试。".into()
+     }
+ }
+ 
+@@ -401,27 +401,27 @@ pub fn status() -> String {
+         return String::new();
+     }
+     match PAUSE.load(Relaxed) {
+-        MEMORY => return "Paused for GPU memory. Waiting for 300 stable frames.".into(),
+-        DIRECT => return "Paused: openNR conflicts with DLSS FG and MFG Unlocker.".into(),
++        MEMORY => return "显存不足已暂停，等待连续 300 帧稳定。".into(),
++        DIRECT => return "已暂停：openNR 与 DLSS 帧生成 / MFG Unlocker 冲突。".into(),
+         _ => {}
+     }
+     if !crate::dlss::on() {
+-        return "Enable DLSS, FSR or XeSS upscaling to use Neural Rendering.".into();
++        return "需先开启 DLSS、FSR 或 XeSS 超分才能使用神经渲染。".into();
+     }
+     let applied = f32::from_bits(ACTIVE_SCALE.load(Relaxed));
+     if applied == 0.0 {
+-        return "Waiting for depth and motion vectors from DLSS, FSR or XeSS.".into();
++        return "等待 DLSS、FSR 或 XeSS 提供深度与运动矢量。".into();
+     }
+-    let mut text = format!("Active at {}.", scale_name(applied));
++    let mut text = format!("已生效：{}。", scale_name(applied));
+     let requested = scale();
+     if requested != applied {
+-        text.push_str(&format!(" Pending {}.", scale_name(requested)));
++        text.push_str(&format!(" 待切换为{}。", scale_name(requested)));
+     }
+     text
+ }
+ 
+ fn scale_name(scale: f32) -> String {
+-    format!("{:.0}% resolution", scale.min(1.0) * 100.0)
++    format!("{:.0}% 分辨率", scale.min(1.0) * 100.0)
+ }
+ 
+ /// Keep the saved preference, but require fresh guides when upscaling resumes.
+@@ -705,7 +705,7 @@ impl Pass {
+             let mut blob: Option<windows::Win32::Graphics::Direct3D::ID3DBlob> = None;
+             D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &mut blob, None)
+                 .map_err(|e| format!("its root signature was refused ({e})"))?;
+-            let blob = blob.ok_or("no root signature blob")?;
++            let blob = blob.ok_or("缺少根签名 blob")?;
+             let bytes = std::slice::from_raw_parts(
+                 blob.GetBufferPointer().cast::<u8>(),
+                 blob.GetBufferSize(),
+@@ -1153,7 +1153,7 @@ fn texture(
+         )
+     })?;
+     made.inspect(|t| crate::hostmem::committed(crate::hostmem::Pool::FrameGen, &heap, t))
+-        .ok_or_else(|| "a texture was not made".to_owned())
++        .ok_or_else(|| "纹理创建失败".to_owned())
+ }
+ 
+ /// A map of the core's for the feature, with what the model reads when the
+@@ -1411,7 +1411,7 @@ fn evaluate(
+         *guard = State::new(host);
+     }
+     let Some(s) = guard.as_mut() else {
+-        give_up("no fence could be made".to_owned());
++        give_up("无法创建 fence".to_owned());
+         return;
+     };
+     s.reap();
+@@ -1496,7 +1496,7 @@ fn evaluate(
+         // has run, so this frame is shown as it is.
+         if s.session.is_none() {
+             let Some(run) = RUN.get() else {
+-                return give_up("Cannot own the NR session lock".into());
++                return give_up("无法获得神经渲染会话锁".into());
+             };
+             if let Err(e) = held(run).arm(&evidence.describe()) {
+                 return session_error("Cannot persist the NR session marker", e);
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index af0c54b..a396cc6 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -165,9 +165,9 @@ static GAVE_UP: [OnceLock<String>; 2] = [OnceLock::new(), OnceLock::new()];
+ /// Frame generation does without [`prepare`] only where the layer does not
+ /// answer the title's upscaler.
+ const NO_UPSCALER: &str =
+-    "the layer does not answer the title's upscaler, and the frame's depth and motion vectors come from its dispatch";
++    "本层未接管游戏超分，帧的深度与运动矢量来自它的派发";
+ 
+-const NO_CAMERA_HOOK: &str = "no hook for this build (the title's viewport records): no camera";
++const NO_CAMERA_HOOK: &str = "此游戏版本无可用钩子（游戏视口记录），无法获取相机";
+ 
+ /// `generator` can generate in this run.
+ fn can(generator: Generator) -> bool {
+@@ -178,7 +178,7 @@ fn can(generator: Generator) -> bool {
+ /// it cannot in this run.
+ fn offered_by(generator: Generator) -> Result<u32, String> {
+     if let Some(why) = GAVE_UP[generator.index()].get() {
+-        return Err(format!("given up for the rest of the run: {why}"));
++        return Err(format!("本次运行已放弃：{why}"));
+     }
+     OFFERED[generator.index()]
+         .get()
+@@ -242,9 +242,9 @@ pub fn offered() -> Result<(Generator, u32), String> {
+     offered_by(generator).map(|most| (generator, most)).map_err(|why| {
+         if ASKED_GENERATOR.load(Relaxed) == 0 {
+             let fsr = offered_by(Generator::Fsr).err().unwrap_or_default();
+-            format!("DLSS: {why}; FSR: {fsr}")
++            format!("DLSS：{why}；FSR：{fsr}")
+         } else {
+-            format!("{}: {why}", generator.name())
++            format!("{}：{why}", generator.name())
+         }
+     })
+ }
+@@ -285,9 +285,9 @@ fn unavailable_status(why: &str) -> String {
+         .strip_prefix("DLSS: ")
+         .and_then(|s| s.strip_prefix(crate::streamline::SUPPORT_RESULT))
+     {
+-        return format!("DLSS error {reason}.");
++        return format!("DLSS 错误 {reason}。");
+     }
+-    format!("Not there: {why}.")
++    format!("不可用：{why}。")
+ }
+ 
+ /// For the settings menu: how frame generation stands against what was
+@@ -295,14 +295,14 @@ fn unavailable_status(why: &str) -> String {
+ pub fn status() -> String {
+     if crate::xefg::presents() {
+         let cap_note = match crate::xefg::capped() {
+-            Some((req, cap)) => format!(" ({req}x requested; Intel caps XeSS FG at {cap}x on non-Intel GPUs — 3x/4x require Intel Arc)"),
++            Some((req, cap)) => format!("（请求 {req}x；非 Intel 显卡上 XeSS 帧生成上限 {cap}x，3x/4x 需 Intel Arc）"),
+             None => String::new(),
+         };
+         return match crate::xefg::status() {
+             Some((version, shown)) => {
+-                format!("Intel XeSS {version} {shown}x generates (chosen at startup){cap_note}; these entries count in a run without it.")
++                format!("Intel XeSS {version} 正在生成 {shown}x（启动时选定）{cap_note}；这些统计按未启用它的运行计数。")
+             }
+-            None => format!("Intel XeSS frame generation is on (chosen at startup){cap_note}, waiting for the upscaler's frames; these entries count in a run without it."),
++            None => format!("Intel XeSS 帧生成已开启（启动时选定）{cap_note}，等待超分帧；这些统计按未启用它的运行计数。"),
+         };
+     }
+     let asked = asked();
+@@ -310,7 +310,7 @@ pub fn status() -> String {
+         return String::new();
+     }
+     if ASKED_GENERATOR.load(Relaxed) == 3 {
+-        return "XeSS frame generation is unavailable. Enable it at startup with libxess_fg.dll and libxell.dll installed.".to_owned();
++        return "XeSS 帧生成不可用：需装好 libxess_fg.dll 与 libxell.dll 并在启动时启用。".to_owned();
+     }
+     let (generator, most) = match offered() {
+         Ok(found) => found,
+@@ -319,7 +319,7 @@ pub fn status() -> String {
+     // The layer's upscaler, whose dispatch gives the inputs: as the title
+     // was last told, without fixing what it is told first.
+     if !crate::dlss::on() {
+-        return "Needs the layer's upscaler (DLSS or FSR) on.".to_owned();
++        return "需先开启本层超分（DLSS 或 FSR）。".to_owned();
+     }
+     let count = asked.min(most);
+     let active = (running(), generated_each()) == (Some(generator), count);
+@@ -327,12 +327,12 @@ pub fn status() -> String {
+         return dlss_status(asked, most, active.then(|| SL_PRESENTS.load(Relaxed)));
+     }
+     let mut said = if active {
+-        format!("FSR generates {count} to each frame ({}x), by {}.", count + 1, fsr_version())
++        format!("FSR 每帧生成 {count} 张（{}x），由 {} 提供。", count + 1, fsr_version())
+     } else {
+-        format!("{}: taken at the title's next present.", generator.name())
++        format!("{}：将在游戏下一次呈现时生效。", generator.name())
+     };
+     if asked > most {
+-        said.push_str(&format!(" Its most is {}x.", most + 1));
++        said.push_str(&format!(" 上限 {}x。", most + 1));
+     }
+     said
+ }
+@@ -342,7 +342,7 @@ pub fn status() -> String {
+ /// makes unless told otherwise.
+ fn fsr_version() -> String {
+     held(&FSR_RUNS).clone().unwrap_or_else(|| {
+-        FSR_VERSIONS.get().and_then(|v| v.first()).map_or_else(|| "?".to_owned(), |v| format!("{v} (offered)"))
++        FSR_VERSIONS.get().and_then(|v| v.first()).map_or_else(|| "?".to_owned(), |v| format!("{v}（候选）"))
+     })
+ }
+ 
+@@ -459,7 +459,7 @@ pub fn prepare() -> Vec<String> {
+ /// card and driver that support it.
+ fn available_dlss() -> Result<u32, String> {
+     if !crate::streamline::active() {
+-        return Err(crate::streamline::status().unwrap_or_else(|| "Streamline is not set up".to_owned()));
++        return Err(crate::streamline::status().unwrap_or_else(|| "Streamline 未初始化".to_owned()));
+     }
+     if CAMERA_SOURCE.get().is_none() {
+         return Err(NO_CAMERA_HOOK.to_owned());
+@@ -475,13 +475,13 @@ fn available_dlss() -> Result<u32, String> {
+ /// The most frames FSR generates to one of the title's, or why it is not
+ /// there: AMD's runtime, and a version of its frame generation for the card.
+ fn available_fsr() -> Result<u32, String> {
+-    crate::ffx::prepare().map_err(|why| format!("AMD's FidelityFX runtime is not there: {why}"))?;
++    crate::ffx::prepare().map_err(|why| format!("AMD FidelityFX 运行库不可用：{why}"))?;
+     if CAMERA_SOURCE.get().is_none() {
+         return Err(NO_CAMERA_HOOK.to_owned());
+     }
+     let versions: Vec<String> = crate::ffx::versions(crate::ffx::CREATE_FRAMEGENERATION).into_iter().map(|(_, name)| name).collect();
+     if versions.is_empty() {
+-        return Err("AMD's FidelityFX runtime offers no frame generation on this card".to_owned());
++        return Err("此显卡上 AMD FidelityFX 运行库不提供帧生成".to_owned());
+     }
+     let _ = FSR_VERSIONS.set(versions);
+     Ok(FSR_MOST)
+@@ -1861,7 +1861,7 @@ fn switch(
+             };
+             static PACER: OnceLock<Result<(), String>> = OnceLock::new();
+             if let Err(reason) = start_worker(&PACER, || {
+-                let host = crate::host::host().ok_or("no gameplay host")?;
++                let host = crate::host::host().ok_or("缺少游戏 Host")?;
+                 std::thread::Builder::new().name("larp-frame-pacer".into())
+                     .spawn(move || pacer(host)).map(|_| ()).map_err(|e| e.to_string())
+             }) {
+@@ -2205,18 +2205,18 @@ fn recent_presents(previous: u64, continuous: bool, state: Option<(u32, u32, u32
+ fn dlss_status(asked: u32, most: u32, recent: Option<u64>) -> String {
+     let configured = asked.min(most) + 1;
+     let mut said = match recent {
+-        None => "DLSS: taken at the title's next present.".to_owned(),
+-        Some(0) => format!("DLSS {configured}x configured, waiting for samples."),
++        None => "DLSS：将在游戏下一次呈现时生效。".to_owned(),
++        Some(0) => format!("DLSS {configured}x 已配置，等待采样。"),
+         Some(history) => {
+             let counts = history.to_ne_bytes();
+             let samples = counts.iter().filter(|&&n| n != 0).count();
+             let shown: u32 = counts.into_iter().map(u32::from).sum();
+             let average = f64::from(shown) / samples as f64;
+-            format!("DLSS {configured}x configured, recent average {average:.1}x.")
++            format!("DLSS {configured}x 已配置，近期平均 {average:.1}x。")
+         }
+     };
+     if asked > most {
+-        said.push_str(&format!(" {}x requested, cap {}x.", asked + 1, most + 1));
++        said.push_str(&format!(" 请求 {}x，上限 {}x。", asked + 1, most + 1));
+     }
+     said
+ }
+@@ -3102,7 +3102,7 @@ mod tests {
+             assert!(super::unavailable_status(&format!("{why}; FSR: missing")).ends_with("; FSR: missing."));
+         }
+         for why in ["FSR: missing", "DLSS: no camera", "DLSS: no camera; FSR: missing"] {
+-            assert_eq!(super::unavailable_status(why), format!("Not there: {why}."));
++            assert_eq!(super::unavailable_status(why), format!("不可用：{why}。"));
+         }
+     }
+ 
+diff --git a/crates/larp-gpu/src/ffx.rs b/crates/larp-gpu/src/ffx.rs
+index 8eb3035..113c702 100644
+--- a/crates/larp-gpu/src/ffx.rs
++++ b/crates/larp-gpu/src/ffx.rs
+@@ -295,7 +295,7 @@ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
+     // SAFETY: a loaded module and a terminated name.
+     match unsafe { GetProcAddress(module as _, name.as_ptr().cast()) } {
+         Some(f) => Ok(f as usize),
+-        None => Err(format!("the FidelityFX loader has no {}", name.to_string_lossy())),
++        None => Err(format!("FidelityFX 加载器缺少 {}", name.to_string_lossy())),
+     }
+ }
+ 
+@@ -363,18 +363,18 @@ pub fn prepare() -> Result<String, String> {
+ 
+ fn load() -> Result<String, String> {
+     use windows_sys::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
+-    crate::host::host().ok_or("no host D3D12 device")?;
++    crate::host::host().ok_or("没有可用的 D3D12 设备")?;
+     let folder = std::env::var("LARP_FSR_PATH")
+         .ok()
+         .filter(|p| !p.trim().is_empty())
+-        .ok_or("LARP_FSR_PATH unset (the folder of amd_fidelityfx_loader_dx12.dll)")?;
++        .ok_or("未设置 LARP_FSR_PATH（amd_fidelityfx_loader_dx12.dll 所在目录）")?;
+     let path = format!(r"{}\amd_fidelityfx_loader_dx12.dll", folder.trim_end_matches(['\\', '/']));
+     let w = wide(&path);
+     // SAFETY: a terminated path. The altered search finds the effect
+     // libraries the loader loads from its own folder.
+     let module = unsafe { LoadLibraryExW(w.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH) };
+     if module.is_null() {
+-        return Err(format!("no FidelityFX loader at {path}"));
++        return Err(format!("未找到 FidelityFX 加载器：{path}"));
+     }
+     let module = module as usize;
+     let (create, destroy, configure, query, dispatch) = (
+diff --git a/crates/larp-gpu/src/framewarp.rs b/crates/larp-gpu/src/framewarp.rs
+index 732ff41..0255e1e 100644
+--- a/crates/larp-gpu/src/framewarp.rs
++++ b/crates/larp-gpu/src/framewarp.rs
+@@ -428,21 +428,21 @@ impl OverlayStats {
+     /// The F10 status line.
+     fn status(&self) -> String {
+         match self.state {
+-            WarpState::MissingDll => "nvngx_latewarp.dll missing (Launcher -> Get Runtimes or copy to dlss/)".to_owned(),
+-            WarpState::NgxFailed => "NVIDIA Reflex 2 unavailable: NGX feature 15 failed (see log)".to_owned(),
++            WarpState::MissingDll => "缺少 nvngx_latewarp.dll（用启动器「获取运行库」或复制到 dlss/）".to_owned(),
++            WarpState::NgxFailed => "NVIDIA Reflex 2 不可用：NGX 特性 15 失败（见日志）".to_owned(),
+             WarpState::BlockedByFg if !self.with_fg => {
+-                "Paused: frame generation is on and LARP_FRAME_WARP_WITH_FG=0".to_owned()
++                "已暂停：帧生成开启且 LARP_FRAME_WARP_WITH_FG=0".to_owned()
+             }
+-            WarpState::BlockedByFg => "Paused: FSR/XeSS frame generation (use DLSS or turn it off)".to_owned(),
+-            WarpState::FieldRefused => "Paused: DLSS-G refused the distortion field (until resize)".to_owned(),
+-            WarpState::Stretched => "Paused: picture stretched to the window".to_owned(),
+-            WarpState::CalibratingMouse => "NVIDIA Reflex 2 (calibrating mouse...)".to_owned(),
+-            WarpState::Ready => "NVIDIA Reflex 2 ready (warps while the camera turns)".to_owned(),
++            WarpState::BlockedByFg => "已暂停：FSR/XeSS 帧生成不兼容（改用 DLSS 或关闭帧生成）".to_owned(),
++            WarpState::FieldRefused => "已暂停：DLSS-G 拒绝了扭曲场（调整窗口大小前暂停）".to_owned(),
++            WarpState::Stretched => "已暂停：画面被拉伸到窗口".to_owned(),
++            WarpState::CalibratingMouse => "NVIDIA Reflex 2（正在校准鼠标…）".to_owned(),
++            WarpState::Ready => "NVIDIA Reflex 2 就绪（镜头转动时扭曲）".to_owned(),
+             WarpState::Active if self.gpu_us > 0 => format!(
+-                "NVIDIA Reflex 2 (NGX) | {} us GPU | input age {:.1} ms | {:.2} deg",
++                "NVIDIA Reflex 2（NGX）| GPU {} 微秒 | 输入延迟 {:.1} ms | {:.2}°",
+                 self.gpu_us, self.age_ms, self.warp_deg
+             ),
+-            WarpState::Active => "NVIDIA Reflex 2 (NGX)".to_owned(),
++            WarpState::Active => "NVIDIA Reflex 2（NGX）".to_owned(),
+         }
+     }
+ }
+diff --git a/crates/larp-gpu/src/fsr.rs b/crates/larp-gpu/src/fsr.rs
+index ffaea55..723903f 100644
+--- a/crates/larp-gpu/src/fsr.rs
++++ b/crates/larp-gpu/src/fsr.rs
+@@ -109,7 +109,7 @@ pub fn prepare() -> Result<String, String> {
+         .get_or_init(|| {
+             let line = ffx::prepare()?;
+             if ffx::versions(ffx::CREATE_UPSCALE).is_empty() {
+-                return Err(format!("the FidelityFX runtime offers no upscaler on this device ({line})"));
++                return Err(format!("此设备上 FidelityFX 运行库不提供超分（{line}）"));
+             }
+             Ok(line)
+         })
+diff --git a/crates/larp-gpu/src/hdr.rs b/crates/larp-gpu/src/hdr.rs
+index 705070e..ed588ca 100644
+--- a/crates/larp-gpu/src/hdr.rs
++++ b/crates/larp-gpu/src/hdr.rs
+@@ -53,9 +53,9 @@ pub fn hdr_active() -> bool {
+ /// Status string for the in-game F10 settings menu.
+ pub fn status() -> String {
+     if hdr_active() {
+-        format!("Active: HDR10 (paper white {:.0} nits).", paper_white())
++        format!("已启用：HDR10（界面纸白 {:.0} 尼特）。", paper_white())
+     } else if hdr_enabled() {
+-        "Requested, but Windows HDR is off on this display (running SDR).".into()
++        "已请求 HDR，但 Windows 未为此显示器开启 HDR（当前 SDR 运行）。".into()
+     } else {
+         String::new()
+     }
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index d61ae0e..af9f604 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -19573,9 +19573,9 @@ pub fn display_mode_status() -> String {
+         return String::new();
+     }
+     if WINDOWED.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+-        "now: borderless fullscreen".to_owned()
++        "当前：无边框全屏".to_owned()
+     } else {
+-        "now: windowed".to_owned()
++        "当前：窗口模式".to_owned()
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/hostmem.rs b/crates/larp-gpu/src/hostmem.rs
+index b3d6572..8f4f0f3 100644
+--- a/crates/larp-gpu/src/hostmem.rs
++++ b/crates/larp-gpu/src/hostmem.rs
+@@ -124,20 +124,20 @@ impl Pool {
+     /// Its name in the log line and on the panel (20 characters at most).
+     pub(crate) fn name(self) -> &'static str {
+         match self {
+-            Pool::Streamed => "streamed textures",
+-            Pool::Textures => "texture objects",
+-            Pool::Copies => "title memory copies",
+-            Pool::FedHeap => "fed graphics heap",
+-            Pool::Geometry => "geometry pieces",
+-            Pool::RayTracing => "ray tracing",
+-            Pool::Bind => "bind scratch, tables",
+-            Pool::FrameGen => "frame generation",
+-            Pool::Sharpen => "sharpening",
+-            Pool::RayReconstruction => "ray reconstruction",
+-            Pool::Upload => "upload, staging",
+-            Pool::ReadBack => "read-backs",
+-            Pool::Diagnostics => "diagnostics",
+-            Pool::AliasPool => "alias pool, shared",
++            Pool::Streamed => "流式纹理",
++            Pool::Textures => "纹理对象",
++            Pool::Copies => "内存拷贝",
++            Pool::FedHeap => "图形堆",
++            Pool::Geometry => "几何部件",
++            Pool::RayTracing => "光线追踪",
++            Pool::Bind => "绑定暂存表",
++            Pool::FrameGen => "帧生成",
++            Pool::Sharpen => "锐化",
++            Pool::RayReconstruction => "光线重建",
++            Pool::Upload => "上传/暂存",
++            Pool::ReadBack => "回读",
++            Pool::Diagnostics => "诊断",
++            Pool::AliasPool => "别名池/共享",
+         }
+     }
+ }
+diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
+index 4039115..997e0dd 100644
+--- a/crates/larp-gpu/src/overlay.rs
++++ b/crates/larp-gpu/src/overlay.rs
+@@ -681,47 +681,38 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+         let stripe = px(2).max(1);
+         fill(one, one, width.saturating_sub(one), (one + stripe).min(height), p.accent);
+     }
+-    for (column, top, big, text, colour) in texts {
+-        for (i, c) in text.chars().enumerate() {
+-            let column = column + i as u32 * big;
+-            if column + big > u32::from(panel.columns) {
++    for (column0, top, big, text, colour) in texts {
++        // Characters sit on the grid by their width: printable ASCII on one
++        // column (the 10 x 18 smoothed glyph), wide ones on two (a 16 x 16
++        // bitmap centred in the 24 pixels of the two columns). In a head
++        // row everything is twice as wide and tall.
++        let k = look.scale * big as f32;
++        let mut column = column0;
++        for c in text.chars() {
++            let cols = if font::wide(c) { 2 } else { 1 } * big;
++            if column + cols > u32::from(panel.columns) {
+                 break;
+             }
+-            if c == ' ' {
++            if c == ' ' || c == '\u{3000}' {
++                column += cols;
+                 continue;
+             }
+-            let glyph = font::glyph(c);
+-            let left = look.margin + column * CELL_W + big;
+-            // The picture's pixels for one of the glyph's.
+-            let k = look.scale * big as f32;
+-            let (x0, y0) = (px(left), px(top));
+-            // Sampling below uses the rounded origin. Rounding the far
+-            // edge separately can lose the final partial column or row.
+-            let x1 = (x0 + (glyph[0].len() as f32 * k).ceil() as u32).min(width);
+-            let y1 = (y0 + (GLYPH_H as f32 * k).ceil() as u32).min(height);
+-            for y in y0..y1 {
+-                let (v0, v1) = ((y - y0) as f32 / k, (y + 1 - y0) as f32 / k);
+-                for x in x0..x1 {
+-                    let (u0, u1) = ((x - x0) as f32 / k, (x + 1 - x0) as f32 / k);
+-                    let mut cover = 0.0f32;
+-                    for gy in (v0 as usize)..glyph.len().min(v1.ceil() as usize) {
+-                        let tall = v1.min(gy as f32 + 1.0) - v0.max(gy as f32);
+-                        for gx in (u0 as usize)..glyph[gy].len().min(u1.ceil() as usize) {
+-                            if glyph[gy][gx] {
+-                                cover += tall * (u1.min(gx as f32 + 1.0) - u0.max(gx as f32));
+-                            }
+-                        }
+-                    }
+-                    let cover = (cover / ((u1 - u0) * (v1 - v0))).clamp(0.0, 1.0);
+-                    if cover > 0.0 {
+-                        let at = (y * width + x) as usize;
+-                        let under = pixels[at];
+-                        pixels[at] = std::array::from_fn(|n| {
+-                            (f32::from(under[n]) + (f32::from(colour[n]) - f32::from(under[n])) * cover).round() as u8
+-                        });
+-                    }
++            if font::wide(c) {
++                if let Some(rows) = font::cjk_rows(c) {
++                    let left = look.margin + column * CELL_W + 4 * big;
++                    let ctop = top + if big == 1 { 1 } else { 2 };
++                    blit(&mut pixels, width, height, &rows, 16, 16, px(left), px(ctop), k, colour);
+                 }
++            } else if c.is_ascii() {
++                let glyph = font::glyph(c);
++                let rows: Vec<u32> = glyph
++                    .iter()
++                    .map(|row| row.iter().enumerate().fold(0u32, |bits, (x, &on)| bits | (u32::from(on) << (row.len() - 1 - x))))
++                    .collect();
++                let left = look.margin + column * CELL_W + big;
++                blit(&mut pixels, width, height, &rows, glyph[0].len(), glyph.len(), px(left), px(top), k, colour);
+             }
++            column += cols;
+         }
+     }
+     Picture {
+@@ -731,6 +722,63 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+     }
+ }
+ 
++/// Lays `rows` (bit `w - 1 - x` set where the glyph has a pixel) over the
++/// picture at `left`, `top` before scaling, `k` picture pixels for each of
++/// the glyph's. Each of the glyph's pixels covers the picture's pixels it
++/// falls over by how much of them it covers, so a scale that is not whole
++/// keeps the glyph's shape.
++#[allow(clippy::too_many_arguments)]
++fn blit(
++    pixels: &mut [[u8; 3]],
++    width: u32,
++    height: u32,
++    rows: &[u32],
++    gw: usize,
++    gh: usize,
++    left: u32,
++    top: u32,
++    k: f32,
++    colour: [u8; 3],
++) {
++    let (x0, y0) = (left, top);
++    let x1 = (x0 + (gw as f32 * k).ceil() as u32).min(width);
++    let y1 = (y0 + (gh as f32 * k).ceil() as u32).min(height);
++    let at = |gx: usize, gy: usize| -> bool { gy < gh && gx < gw && (rows[gy] >> (gw - 1 - gx)) & 1 != 0 };
++    for y in y0..y1 {
++        let (v0, v1) = ((y - y0) as f32 / k, (y + 1 - y0) as f32 / k);
++        for x in x0..x1 {
++            let (u0, u1) = ((x - x0) as f32 / k, (x + 1 - x0) as f32 / k);
++            let mut cover = 0.0f32;
++            for gy in (v0 as usize)..gh.min(v1.ceil() as usize) {
++                let tall = v1.min(gy as f32 + 1.0) - v0.max(gy as f32);
++                for gx in (u0 as usize)..gw.min(u1.ceil() as usize) {
++                    if at(gx, gy) {
++                        cover += tall * (u1.min(gx as f32 + 1.0) - u0.max(gx as f32));
++                    }
++                }
++            }
++            let cover = (cover / ((u1 - u0) * (v1 - v0))).clamp(0.0, 1.0);
++            if cover > 0.0 {
++                let n = (y * width + x) as usize;
++                let under = pixels[n];
++                pixels[n] = std::array::from_fn(|i| {
++                    (f32::from(under[i]) + (f32::from(colour[i]) - f32::from(under[i])) * cover).round() as u8
++                });
++            }
++        }
++    }
++}
++
++/// Grid columns one character takes: wide glyphs two, the rest one.
++pub fn char_columns(c: char) -> u32 {
++    if font::wide(c) { 2 } else { 1 }
++}
++
++/// Grid columns `text` takes: wide characters two, the rest one.
++pub fn text_columns(text: &str) -> u32 {
++    text.chars().map(char_columns).sum()
++}
++
+ /// How a back buffer's texel is laid out.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub(crate) enum Texel {
+@@ -1544,4 +1592,135 @@ mod theme_tests {
+         assert_eq!(custom.ok, [0x00, 0xff, 0x88]);
+         assert_eq!(custom.fg, OverlayPalette::OBSIDIAN.fg);
+     }
++
++    /// Renders sample Chinese panels to PPM files under `ZH_PREVIEW_DIR`
++    /// (ignored by plain `cargo test`; run with `--ignored` to check the
++    /// font and the layout).
++    #[test]
++    #[ignore]
++    fn preview_zh_panels() {
++        let Ok(dir) = std::env::var("ZH_PREVIEW_DIR") else { return };
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        let save = |name: &str, panel: &Panel, look: Look| {
++            let pic = raster(panel, look);
++            let mut ppm = format!("P6\n{} {}\n255\n", pic.width, pic.height).into_bytes();
++            for p in &pic.pixels {
++                ppm.extend_from_slice(p);
++            }
++            std::fs::write(dir.join(name), ppm).unwrap();
++        };
++        let right = |cols: u16, text: &str, tone: Tone| Span {
++            column: cols.saturating_sub(text_columns(text) as u16),
++            text: text.into(),
++            tone,
++        };
++        let sp = |column: u16, text: &str, tone: Tone| Span { column, text: text.into(), tone };
++        let f10 = Panel {
++            columns: 76,
++            rows: vec![
++                Row { band: Band::Title, spans: {
++                    let names = ["画面", "HDR 与特效", "未验证", "操控"];
++                    let mut tabs = vec![sp(1, "设置", Tone::Heading)];
++                    let mut col = 76 - names.iter().map(|n| text_columns(n) as u16 + 3).sum::<u16>();
++                    for (i, name) in names.iter().enumerate() {
++                        let text = if i == 0 { format!("[{name}]") } else { format!(" {name} ") };
++                        tabs.push(sp(col, &text, if i == 0 { Tone::Value } else { Tone::Dim }));
++                        col += text_columns(&text) as u16 + 1;
++                    }
++                    tabs
++                } },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "限帧:", Tone::Dim),
++                    sp(10, "GPU (占用 98%) - 关闭神经渲染或降 DLSS 档位", Tone::Value),
++                ] },
++                Row { band: Band::Rule, spans: vec![] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "显示、性能、超分与世界密度。", Tone::Dim),
++                    sp(72, "1/12", Tone::Dim),
++                ] },
++                Row { band: Band::Selected, spans: vec![
++                    sp(2, "HDR 峰值亮度", Tone::Heading),
++                    sp(34, "默认 (1000)", Tone::Value),
++                    sp(60, "立即", Tone::Now),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(2, "超分档位", Tone::Text),
++                    sp(34, "< 质量 >", Tone::Value),
++                    sp(60, "立即·重置", Tone::Now),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(2, "帧生成器", Tone::Text),
++                    sp(34, "有 DLSS 用 DLSS，否则 FSR", Tone::Value),
++                    sp(60, "立即", Tone::Now),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(2, "帧率上限", Tone::Text),
++                    sp(34, "title (30)", Tone::Value),
++                    sp(60, "立即", Tone::Now),
++                ] },
++                Row { band: Band::Rule, spans: vec![] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "插帧由谁生成：DLSS 帧生成（Streamline；RTX 40/50 或 MFG-Unlocker）、", Tone::Text),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "AMD FSR（2x）或 Intel XeSS（需运行库，重启生效）。", Tone::Text),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "下次启动生效（游戏只在启动时查询一次 HDR 支持）。", Tone::Later),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "已生效（12 次超分，0 次回退超分）。", Tone::Now),
++                ] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "FSR 每帧生成 1 张（2x），由 2.14.16 提供。 上限 4x。", Tone::Later),
++                ] },
++                Row { band: Band::Rule, spans: vec![] },
++                Row { band: Band::Plain, spans: vec![
++                    sp(1, "上/下 移动  左/右 切页  A/回车 修改  B/Esc 关闭  F10 隐藏", Tone::Dim),
++                ] },
++            ],
++        };
++        save("f10_1x.ppm", &f10, Look::menu(1));
++        save("f10_2x.ppm", &f10, Look::menu(2));
++        let mut f9rows = vec![
++            Row { band: Band::Head, spans: vec![
++                sp(0, "144", Tone::Heading),
++                sp(7, "fps", Tone::Dim),
++                right(30, "6.9 ms", Tone::Value),
++            ] },
++            Row { band: Band::Plain, spans: vec![sp(0, "渲染", Tone::Dim), right(30, "2560x1440 > 3840x2160", Tone::Value)] },
++        ];
++        for (label, value) in [
++            ("1% 低帧", "98 fps   10.2 ms"),
++            ("0.1% 低帧", "72 fps   13.9 ms"),
++            ("最长帧", "31 fps   32.5 ms"),
++        ] {
++            f9rows.push(Row { band: Band::Plain, spans: vec![sp(0, label, Tone::Dim), right(30, value, Tone::Value)] });
++        }
++        f9rows.push(Row { band: Band::Plain, spans: vec![sp(0, "限制器", Tone::Dim), right(30, "GPU 占用 98%", Tone::Value)] });
++        f9rows.push(Row { band: Band::Plain, spans: vec![right(30, "关闭神经渲染", Tone::Dim)] });
++        for (label, value) in [
++            ("GPU", "98%  12 MB/帧"),
++            ("CPU", "12%  整机 35%"),
++            ("最忙线程", "41%"),
++            ("内存", "12.3 GB"),
++            ("显存", "已用 10.0  目标 8.0 GB"),
++            ("DXGI 预算", "9.0 GB"),
++            ("流式纹理", "4.2 GB"),
++            ("纹理对象", "620 MB"),
++            ("未归类", "1.1 GB"),
++            ("其他 (<64 MB)", "300 MB"),
++            ("共享显存", "0.4 / 8.0 GB"),
++            ("管线", "1842"),
++            ("后台构建", "3 进行 12 排队"),
++            ("帧扭曲", "Reflex 2 就绪"),
++            ("输入延迟", "4.2 ms"),
++        ] {
++            f9rows.push(Row { band: Band::Plain, spans: vec![sp(0, label, Tone::Dim), right(30, value, Tone::Value)] });
++        }
++        let f9 = Panel { columns: 30, rows: f9rows };
++        save("f9_1x.ppm", &f9, Look::corner(1.0));
++        save("f9_2x.ppm", &f9, Look::corner(2.0));
++    }
+ }
+diff --git a/crates/larp-gpu/src/overlay/advisor.rs b/crates/larp-gpu/src/overlay/advisor.rs
+index 07f3bd2..7526d49 100644
+--- a/crates/larp-gpu/src/overlay/advisor.rs
++++ b/crates/larp-gpu/src/overlay/advisor.rs
+@@ -486,86 +486,86 @@ fn ready_to_stamp(world: Option<Duration>) -> bool {
+ }
+ 
+ impl Diagnosis {
+-    /// The `Limiter:` row's text, at most [`SUMMARY_MOST`] characters.
++    /// The `Limiter:` row's text, at most [`SUMMARY_MOST`] columns.
+     pub fn summary(&self) -> String {
+         match *self {
+-            Diagnosis::Measuring => "measuring...".into(),
++            Diagnosis::Measuring => "检测中…".into(),
+             Diagnosis::VramFull { usage, fix } => {
+                 let fix = match fix {
+-                    VramFix::NeuralRendering => "turn off NR or Texture detail",
+-                    VramFix::RayReconstruction => "lower Texture detail or RR",
+-                    VramFix::TextureDetail => "lower Texture detail or DLSS",
++                    VramFix::NeuralRendering => "关 NR 或降纹理",
++                    VramFix::RayReconstruction => "降纹理或关 RR",
++                    VramFix::TextureDetail => "降纹理或降 DLSS",
+                 };
+                 match usage {
+-                    Some(u) => format!("VRAM FULL ({:.1}/{:.1} GB) - {fix}", gb(u.used), gb(u.budget)),
+-                    None => format!("VRAM FULL - {fix}"),
++                    Some(u) => format!("显存已满 ({:.1}/{:.1} GB) - {fix}", gb(u.used), gb(u.budget)),
++                    None => format!("显存已满 - {fix}"),
+                 }
+             }
+             Diagnosis::LowMemory { left, shared: false } => {
+-                format!("LOW MEMORY ({:.1} GB left) - close background apps", gb(left))
++                format!("内存不足 (剩 {:.1} GB) - 关闭后台程序", gb(left))
+             }
+             Diagnosis::LowMemory { left, shared: true } => {
+-                format!("LOW MEMORY ({:.1} GB shared GPU left) - close background apps", gb(left))
++                format!("内存不足 (共享显存剩 {:.1} GB) - 关闭后台程序", gb(left))
+             }
+-            Diagnosis::CompilingShaders { left } => format!("Preparing pipelines ({left} left)"),
++            Diagnosis::CompilingShaders { left } => format!("正在准备管线 (剩 {left})"),
+             Diagnosis::FrameCap { cap } if cap >= HIGHEST_CAP => {
+-                format!("Capped at {cap} FPS (F10 -> Frame-rate cap)")
++                format!("已限制在 {cap} FPS (F10 → 帧率上限)")
+             }
+-            Diagnosis::FrameCap { cap } => format!("FPS cap ({cap} FPS) - raise cap in F10"),
++            Diagnosis::FrameCap { cap } => format!("帧率上限 {cap} FPS - 请在 F10 调高"),
+             Diagnosis::GpuBound { busy, fix } => {
+                 let fix = match fix {
+-                    GpuFix::NeuralRendering => "turn off Neural Rendering or lower DLSS mode",
+-                    GpuFix::FrameGeneration => "enable Frame Gen or lower DLSS mode",
+-                    GpuFix::Resolution => "lower DLSS mode or resolution",
++                    GpuFix::NeuralRendering => "关闭神经渲染或降 DLSS 档位",
++                    GpuFix::FrameGeneration => "开启帧生成或降 DLSS 档位",
++                    GpuFix::Resolution => "降 DLSS 档位或分辨率",
+                 };
+-                format!("GPU ({busy:.0}% busy) - {fix}")
++                format!("GPU (占用 {busy:.0}%) - {fix}")
+             }
+             Diagnosis::CpuBound { busy, frame_generation } => {
+                 let fix = if frame_generation {
+-                    "close background apps (graphics won't help)"
++                    "关闭后台程序 (降画质无效)"
+                 } else {
+-                    "enable Frame Gen (lower graphics won't help)"
++                    "开启帧生成 (降画质无效)"
+                 };
+-                format!("CPU (GPU {busy:.0}% busy) - {fix}")
++                format!("CPU (GPU 占用 {busy:.0}%) - {fix}")
+             }
+         }
+     }
+ 
+     /// The figure for the performance panel's `limiter` row, at most 21
+-    /// characters.
++    /// columns.
+     pub fn short(&self) -> String {
+         match *self {
+             Diagnosis::Measuring => "-".into(),
+-            Diagnosis::VramFull { usage: Some(u), .. } => format!("VRAM {:.1}/{:.1} GB", gb(u.used), gb(u.budget)),
+-            Diagnosis::VramFull { usage: None, .. } => "VRAM full".into(),
+-            Diagnosis::LowMemory { left, shared: false } => format!("RAM {:.1} GB left", gb(left)),
+-            Diagnosis::LowMemory { left, shared: true } => format!("shared {:.1} GB left", gb(left)),
+-            Diagnosis::CompilingShaders { left } if left > 999_999 => "999k+ pipelines left".into(),
+-            Diagnosis::CompilingShaders { left } => format!("{left} pipelines left"),
+-            Diagnosis::FrameCap { cap } => format!("FPS cap {cap}"),
+-            Diagnosis::GpuBound { busy, .. } => format!("GPU {busy:.0}% busy"),
++            Diagnosis::VramFull { usage: Some(u), .. } => format!("显存 {:.1}/{:.1} GB", gb(u.used), gb(u.budget)),
++            Diagnosis::VramFull { usage: None, .. } => "显存已满".into(),
++            Diagnosis::LowMemory { left, shared: false } => format!("内存剩 {:.1} GB", gb(left)),
++            Diagnosis::LowMemory { left, shared: true } => format!("共享剩 {:.1} GB", gb(left)),
++            Diagnosis::CompilingShaders { left } if left > 999_999 => "剩 99 万+ 管线".into(),
++            Diagnosis::CompilingShaders { left } => format!("剩 {left} 条管线"),
++            Diagnosis::FrameCap { cap } => format!("上限 {cap} FPS"),
++            Diagnosis::GpuBound { busy, .. } => format!("GPU 占用 {busy:.0}%"),
+             Diagnosis::CpuBound { busy, .. } => format!("CPU (GPU {busy:.0}%)"),
+         }
+     }
+ 
+-    /// What helps, for the performance panel, at most 30 characters.
++    /// What helps, for the performance panel, at most 30 columns.
+     pub fn tip(&self) -> Option<&'static str> {
+         Some(match *self {
+             Diagnosis::Measuring => return None,
+             Diagnosis::VramFull { fix, .. } => match fix {
+-                VramFix::NeuralRendering => "off NR or lower Texture detail",
+-                VramFix::RayReconstruction => "lower Texture detail or off RR",
+-                VramFix::TextureDetail => "lower Texture detail or DLSS",
++                VramFix::NeuralRendering => "关 NR 或降纹理",
++                VramFix::RayReconstruction => "降纹理或关 RR",
++                VramFix::TextureDetail => "降纹理或 DLSS",
+             },
+-            Diagnosis::LowMemory { .. } => "close background apps",
+-            Diagnosis::CompilingShaders { .. } => "clears by itself",
+-            Diagnosis::FrameCap { cap } if cap >= HIGHEST_CAP => "no higher cap in F10",
+-            Diagnosis::FrameCap { .. } => "raise the cap in F10",
+-            Diagnosis::GpuBound { fix: GpuFix::NeuralRendering, .. } => "turn off Neural Rendering",
+-            Diagnosis::GpuBound { fix: GpuFix::FrameGeneration, .. } => "enable Frame Gen",
+-            Diagnosis::GpuBound { fix: GpuFix::Resolution, .. } => "lower DLSS or resolution",
+-            Diagnosis::CpuBound { frame_generation: false, .. } => "Frame Gen; graphics won't help",
+-            Diagnosis::CpuBound { frame_generation: true, .. } => "close background apps",
++            Diagnosis::LowMemory { .. } => "关闭后台程序",
++            Diagnosis::CompilingShaders { .. } => "会自动完成",
++            Diagnosis::FrameCap { cap } if cap >= HIGHEST_CAP => "F10 没有更高上限",
++            Diagnosis::FrameCap { .. } => "在 F10 调高上限",
++            Diagnosis::GpuBound { fix: GpuFix::NeuralRendering, .. } => "关闭神经渲染",
++            Diagnosis::GpuBound { fix: GpuFix::FrameGeneration, .. } => "开启帧生成",
++            Diagnosis::GpuBound { fix: GpuFix::Resolution, .. } => "降 DLSS 或分辨率",
++            Diagnosis::CpuBound { frame_generation: false, .. } => "开帧生成;降画质无效",
++            Diagnosis::CpuBound { frame_generation: true, .. } => "关闭后台程序",
+         })
+     }
+ 
+@@ -773,44 +773,44 @@ impl Alerts {
+ 
+ /// The three lines of an alert: what is wrong, what helps, how to hide it.
+ pub fn alert_lines(cause: Cause) -> [String; 3] {
+-    const VRAM_EFFECT: &str = "FPS drops, stutters & slow/blurry textures";
+-    const MEMORY_EFFECT: &str = "risk of heavy stutters or crash";
+-    const MEMORY_FIX: &str = "Fix: Close browser/background apps, or free disk space for Windows pagefile";
++    const VRAM_EFFECT: &str = "帧率下降、卡顿、纹理变糊变慢";
++    const MEMORY_EFFECT: &str = "可能严重卡顿或闪退";
++    const MEMORY_FIX: &str = "修复: 关闭浏览器/后台程序，或为 Windows 虚拟内存腾出磁盘空间";
+     let (what, fix) = match cause {
+         Cause::Vram { usage, fix } => (
+             match usage {
+-                Some(u) => format!("VRAM NEARLY FULL ({:.1} / {:.1} GB) - {VRAM_EFFECT}", gb(u.used), gb(u.budget)),
+-                None => format!("VRAM NEARLY FULL - {VRAM_EFFECT}"),
++                Some(u) => format!("显存即将耗尽 ({:.1} / {:.1} GB) - {VRAM_EFFECT}", gb(u.used), gb(u.budget)),
++                None => format!("显存即将耗尽 - {VRAM_EFFECT}"),
+             },
+             match fix {
+                 VramFix::NeuralRendering => {
+-                    "Fix: Press F10 -> turn off Neural Rendering, lower Texture detail, or lower DLSS"
++                    "修复: 按 F10 → 关闭神经渲染、降低纹理细节或降低 DLSS"
+                 }
+                 VramFix::RayReconstruction => {
+-                    "Fix: Press F10 -> lower Texture detail, turn off Ray Reconstruction, or DLSS"
++                    "修复: 按 F10 → 降低纹理细节、关闭光线重建或 DLSS"
+                 }
+                 VramFix::TextureDetail => {
+-                    "Fix: Press F10 -> lower Texture detail, lower DLSS mode, or lower resolution"
++                    "修复: 按 F10 → 降低纹理细节、降 DLSS 档位或分辨率"
+                 }
+             },
+         ),
+         Cause::LowCommit { left } => {
+-            (format!("LOW MEMORY ({:.1} GB RAM + pagefile left) - {MEMORY_EFFECT}", gb(left)), MEMORY_FIX)
++            (format!("内存不足 (剩 {:.1} GB 内存+虚拟内存) - {MEMORY_EFFECT}", gb(left)), MEMORY_FIX)
+         }
+         Cause::SharedFull { usage } => (
+             format!(
+-                "GPU SHARED MEMORY NEARLY FULL ({:.1} / {:.1} GB) - {MEMORY_EFFECT}",
++                "GPU 共享显存即将耗尽 ({:.1} / {:.1} GB) - {MEMORY_EFFECT}",
+                 gb(usage.used),
+                 gb(usage.budget)
+             ),
+             MEMORY_FIX,
+         ),
+         Cause::Shaders { left } => (
+-            format!("PREPARING PIPELINES ({left} left) - brief stutters or pop-in possible"),
+-            "Tip: The queue clears automatically. Shader Preparation may help on the next run.",
++            format!("正在准备管线 (剩 {left}) - 可能短暂卡顿或模型延迟加载"),
++            "提示: 队列会自动清空。下次运行可尝试开启着色器预编译。",
+         ),
+     };
+-    [what, fix.to_owned(), format!("{DISMISS_KEY} to dismiss  |  F10 -> HDR & FX -> Perf Alerts to disable")]
++    [what, fix.to_owned(), format!("{DISMISS_KEY} 关闭提示  |  F10 → HDR 与特效 → 性能告警 可禁用")]
+ }
+ 
+ /// The alert's panel, for the overlay's top ([`super::show_alert`]).
+@@ -830,7 +830,7 @@ pub(super) fn alert_panel(cause: Cause) -> Panel {
+ 
+ fn bar_panel(diagnosis: &Diagnosis) -> Panel {
+     let spans = vec![
+-        Span { column: 0, text: "Limiter:".into(), tone: Tone::Dim },
++        Span { column: 0, text: "限制器:".into(), tone: Tone::Dim },
+         Span { column: BAR_VALUE_AT, text: diagnosis.summary(), tone: diagnosis.tone() },
+     ];
+     Panel { columns: BAR_COLUMNS, rows: vec![Row { band: Band::Plain, spans }] }
+@@ -862,7 +862,7 @@ pub fn generation() -> u64 {
+ 
+ /// The settings menu's `Limiter:` row: its text and colour.
+ pub fn limiter() -> (String, Tone) {
+-    latest().map_or_else(|| ("measuring...".into(), Tone::Dim), |d| (d.summary(), d.tone()))
++    latest().map_or_else(|| ("检测中…".into(), Tone::Dim), |d| (d.summary(), d.tone()))
+ }
+ 
+ /// What the alerts' state says for the settings menu; empty with nothing
+@@ -870,8 +870,8 @@ pub fn limiter() -> (String, Tone) {
+ pub fn status() -> String {
+     let state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+     match mode() {
+-        Mode::Auto if state.alerts.dismissed => format!("Alerts dismissed with {DISMISS_KEY} for this session."),
+-        Mode::Always if state.alerts.bar_hidden => format!("Limiter bar hidden with {DISMISS_KEY}; press it again to show."),
++        Mode::Auto if state.alerts.dismissed => format!("已用 {DISMISS_KEY} 关闭本次会话的告警。"),
++        Mode::Always if state.alerts.bar_hidden => format!("限帧条已用 {DISMISS_KEY} 隐藏；再按一次显示。"),
+         _ => String::new(),
+     }
+ }
+diff --git a/crates/larp-gpu/src/overlay/cjk16.bin b/crates/larp-gpu/src/overlay/cjk16.bin
+new file mode 100644
+index 0000000000000000000000000000000000000000..f71ed6d8815f961af2d562a960da6fa0b2224179
+GIT binary patch
+literal 25596
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
+index 3e741f3..7c3c420 100644
+--- a/crates/larp-gpu/src/overlay/font.rs
++++ b/crates/larp-gpu/src/overlay/font.rs
+@@ -173,3 +173,44 @@ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
+     }
+     out
+ }
++
++
++/// Wide glyphs (CJK ideographs and punctuation) as a 16-row, 16-pixel
++/// bitmap each, embedded beside this file: records of a little-endian
++/// `u32` code point followed by 16 little-endian `u16` rows (bit 15 the
++/// left column), sorted by code point.
++static WIDE: &[u8] = include_bytes!("cjk16.bin");
++const WIDE_RECORD: usize = 4 + 16 * 2;
++
++/// Whether `c` takes two grid columns and a wide glyph: everything that is
++/// not printable ASCII (ASCII is the hand-drawn 5 x 9 font above).
++pub(crate) fn wide(c: char) -> bool {
++    !c.is_ascii()
++}
++
++/// The 16 rows of `c`'s wide glyph, bits from the left column; `None` when
++/// the table does not have it.
++pub(crate) fn cjk_rows(c: char) -> Option<[u32; 16]> {
++    let code = c as u32;
++    let mut lo = 0usize;
++    let mut hi = WIDE.len() / WIDE_RECORD;
++    while lo < hi {
++        let mid = (lo + hi) / 2;
++        let at = mid * WIDE_RECORD;
++        let key = u32::from_le_bytes([WIDE[at], WIDE[at + 1], WIDE[at + 2], WIDE[at + 3]]);
++        if key == code {
++            let mut rows = [0u32; 16];
++            for (i, row) in rows.iter_mut().enumerate() {
++                let o = at + 4 + i * 2;
++                *row = u32::from(u16::from_le_bytes([WIDE[o], WIDE[o + 1]]));
++            }
++            return Some(rows);
++        }
++        if key < code {
++            lo = mid + 1;
++        } else {
++            hi = mid;
++        }
++    }
++    None
++}
+diff --git a/crates/larp-gpu/src/overlay/perf.rs b/crates/larp-gpu/src/overlay/perf.rs
+index 4c24743..56ccd01 100644
+--- a/crates/larp-gpu/src/overlay/perf.rs
++++ b/crates/larp-gpu/src/overlay/perf.rs
+@@ -606,7 +606,7 @@ mod sampler {
+     /// A span that ends at the panel's right edge.
+     fn right(text: impl Into<String>, tone: Tone) -> Span {
+         let text = text.into();
+-        span(COLUMNS.saturating_sub(text.chars().count() as u16), text, tone)
++        span(COLUMNS.saturating_sub(super::super::text_columns(&text) as u16), text, tone)
+     }
+ 
+     /// A row of a label at the left and its value at the right.
+@@ -636,11 +636,11 @@ mod sampler {
+             Some(target) => {
+                 // Keep both figures within four columns, even on cards over 99 GB.
+                 let precision = usize::from(used.max(target) < 99.95);
+-                format!("used {used:.precision$}  target {target:.precision$} GB")
++                format!("已用 {used:.precision$}  目标 {target:.precision$} GB")
+             }
+-            None => format!("used {used:.1} GB"),
++            None => format!("已用 {used:.1} GB"),
+         };
+-        [line("VRAM", usage, tone), line("DXGI budget", format!("{:.1} GB", gb(budget)), Tone::Value)]
++        [line("显存", usage, tone), line("DXGI 预算", format!("{:.1} GB", gb(budget)), Tone::Value)]
+     }
+ 
+     /// A size as the pools' rows give it: GB with a decimal from 1 GB on,
+@@ -688,7 +688,7 @@ mod sampler {
+         let mut parts: Vec<(&str, u64, [u8; 3])> =
+             a.largest(Place::Card).into_iter().map(|(p, bytes)| (p.name(), bytes, colour(p))).collect();
+         if a.free[Place::Card as usize] > 0 {
+-            parts.push(("heaps' free space", a.free[Place::Card as usize], free));
++            parts.push(("堆空闲空间", a.free[Place::Card as usize], free));
+         }
+         parts.sort_by_key(|&(_, bytes, _)| std::cmp::Reverse(bytes));
+         let named = a.total(Place::Card);
+@@ -703,12 +703,12 @@ mod sampler {
+         rows.push(meter(stacked, Some(share(budget)), 4));
+         if unnamed > 0 {
+             let at = parts.iter().position(|p| p.1 < unnamed).unwrap_or(parts.len());
+-            parts.insert(at, ("named by no pool", unnamed, unnamed_c));
++            parts.insert(at, ("未归类", unnamed, unnamed_c));
+         }
+         let small: u64 = parts.iter().filter(|p| p.1 < ROW_LEAST).map(|p| p.1).sum();
+         parts.retain(|p| p.1 >= ROW_LEAST);
+         if small > 0 {
+-            parts.push(("the smaller ones", small, other));
++            parts.push(("其他 (<64 MB)", small, other));
+         }
+         for (name, bytes, c) in parts {
+             // The remainder's name in the panel's dim tone: its colour is
+@@ -765,14 +765,14 @@ mod sampler {
+             }
+             let mut rows = vec![Row { band: Band::Head, spans: head }];
+             if let Some([rw, rh, ow, oh]) = crate::dlss::dispatch_sizes() {
+-                rows.push(line("Render", format!("{rw}x{rh} > {ow}x{oh}"), Tone::Value));
++                rows.push(line("渲染", format!("{rw}x{rh} > {ow}x{oh}"), Tone::Value));
+             }
+             let limiter = super::super::advisor::latest();
+             if Size::of(self.toggles) == Size::Simple {
+                 if let Some([one, _, _]) = super::frame_lows(self.minute.iter().copied()) {
+-                    rows.push(line("1% low", rate_and_time(one), Tone::Value));
++                    rows.push(line("1% 低帧", rate_and_time(one), Tone::Value));
+                 } else {
+-                    rows.push(line("1% low", "-", Tone::Dim));
++                    rows.push(line("1% 低帧", "-", Tone::Dim));
+                 }
+                 // The simple panel stays small: only a memory problem.
+                 if let Some(d) = limiter.filter(|d| d.is_memory()) {
+@@ -803,11 +803,11 @@ mod sampler {
+             // slowest thousandth of them, each as the mean of those
+             // frames' times (at least one frame), and the longest.
+             if let Some([one, tenth, longest]) = super::frame_lows(self.minute.iter().copied()) {
+-                rows.push(line("1% low", rate_and_time(one), Tone::Value));
+-                rows.push(line("0.1% low", rate_and_time(tenth), Tone::Value));
+-                rows.push(line("longest", rate_and_time(longest), Tone::Dim));
++                rows.push(line("1% 低帧", rate_and_time(one), Tone::Value));
++                rows.push(line("0.1% 低帧", rate_and_time(tenth), Tone::Value));
++                rows.push(line("最长帧", rate_and_time(longest), Tone::Dim));
+             } else {
+-                for label in ["1% low", "0.1% low", "longest"] {
++                for label in ["1% 低帧", "0.1% 低帧", "最长帧"] {
+                     rows.push(line(label, "-", Tone::Dim));
+                 }
+             }
+@@ -817,18 +817,18 @@ mod sampler {
+             // The card's last second, from the frame line.
+             let [busy, copied] = [&BUSY, &COPIED].map(|v| f32::from_bits(v.load(Ordering::Relaxed)));
+             if !busy.is_nan() {
+-                rows.push(line("GPU", format!("{busy:.0}%  {copied:.0} MB/frame"), Tone::Value));
++                rows.push(line("GPU", format!("{busy:.0}%  {copied:.0} MB/帧"), Tone::Value));
+             }
+             // The processors: this process's share of all of them, and the
+             // whole PC's (near 100% the PC is the limit, not the card).
+             if let Some((own, pc, busiest)) = super::cpu_percent() {
+                 let tone = if pc >= 90.0 { Tone::Fixed } else { Tone::Value };
+-                rows.push(line("CPU", format!("{own:.0}%  PC {pc:.0}%"), tone));
++                rows.push(line("CPU", format!("{own:.0}%  整机 {pc:.0}%"), tone));
+                 if let Some(busiest) = busiest {
+                     let tone = if busiest >= 90.0 { Tone::Fixed } else { Tone::Value };
+-                    rows.push(line("busiest thread", format!("{busiest:.0}%"), tone));
++                    rows.push(line("最忙线程", format!("{busiest:.0}%"), tone));
+                 } else {
+-                    rows.push(line("busiest thread", "-", Tone::Dim));
++                    rows.push(line("最忙线程", "-", Tone::Dim));
+                 }
+             }
+             // Memory: the process's private memory in the PC's physical
+@@ -837,14 +837,14 @@ mod sampler {
+             // (`crate::cardmem`) and the budget, then that memory by the
+             // layer's pools ([`memory`]); and the PC's memory shared with
+             // the card once it is used.
+-            rows.push(line("RAM", format!("{:.1} GB", gb(crate::host::private_resident())), Tone::Value));
++            rows.push(line("内存", format!("{:.1} GB", gb(crate::host::private_resident())), Tone::Value));
+             if let Some(g) = crate::host::host().and_then(|h| h.video_memory_groups()) {
+                 let target = crate::cardmem::figures().map(|f| f.target());
+                 rows.extend(vram_rows(g[0][1], target, g[0][0]));
+                 memory(&mut rows, g[0][0], g[0][1]);
+                 if g[1][1] >= 1 << 29 {
+                     let tone = if g[1][1] > g[1][0] { Tone::Fixed } else { Tone::Value };
+-                    rows.push(line("shared", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), tone));
++                    rows.push(line("共享显存", format!("{:.1} / {:.1} GB", gb(g[1][1]), gb(g[1][0])), tone));
+                 }
+             }
+             // Reflex 2 Frame Warp metrics (only shown in the expanded panel when enabled).
+@@ -857,7 +857,7 @@ mod sampler {
+             // made, those being made now and those queued behind them (the
+             // queue's count holds both).
+             let [made, loaded, making, waiting] = crate::pipeline::host_counts();
+-            rows.push(line("pipelines", format!("{}", made + loaded), Tone::Value));
++            rows.push(line("管线", format!("{}", made + loaded), Tone::Value));
+             if waiting > 0 {
+                 rows.push(pipeline_progress(making, waiting));
+             }
+@@ -867,14 +867,14 @@ mod sampler {
+ 
+     fn pipeline_progress(making: u64, waiting: u64) -> Row {
+         let queued = waiting.saturating_sub(making);
+-        let label = "in progress";
+-        let room = usize::from(COLUMNS) - label.len() - 1;
+-        let mut value = format!("{making} now, {queued} queued");
+-        if value.len() > room {
+-            value = format!("{making} + {queued} queued");
++        let label = "后台构建";
++        let room = usize::from(COLUMNS) - super::super::text_columns(label) as usize - 1;
++        let mut value = format!("{making} 进行 {queued} 排队");
++        if super::super::text_columns(&value) as usize > room {
++            value = format!("{making}+{queued} 排队");
+         }
+-        if value.len() > room {
+-            value = if waiting > 999_999_999 { "999M+ left".into() } else { format!("{waiting} left") };
++        if super::super::text_columns(&value) as usize > room {
++            value = if waiting > 999_999_999 { "剩 9.9 亿+".into() } else { format!("剩 {waiting}") };
+         }
+         line(label, value, Tone::Fixed)
+     }
+@@ -882,7 +882,7 @@ mod sampler {
+     /// What limits the frame rate (`super::super::advisor`): the figure,
+     /// and under it what helps.
+     fn limiter_rows(rows: &mut Vec<Row>, d: &super::super::advisor::Diagnosis) {
+-        rows.push(line("Limiter", d.short(), d.tone()));
++        rows.push(line("限制器", d.short(), d.tone()));
+         if let Some(tip) = d.tip() {
+             rows.push(Row { band: Band::Plain, spans: vec![right(tip, Tone::Dim)] });
+         }
+@@ -894,27 +894,27 @@ mod sampler {
+         use crate::framewarp::WarpState;
+         let mut out = Vec::with_capacity(3);
+         let blocked = match fw.state {
+-            WarpState::MissingDll => Some(("no latewarp DLL", Tone::Fixed)),
+-            WarpState::NgxFailed => Some(("NGX failed", Tone::Fixed)),
+-            WarpState::BlockedByFg if !fw.with_fg => Some(("off with FG (env)", Tone::Dim)),
+-            WarpState::BlockedByFg => Some(("FG unsupported", Tone::Fixed)),
+-            WarpState::FieldRefused => Some(("field refused", Tone::Fixed)),
+-            WarpState::Stretched => Some(("off: stretched", Tone::Dim)),
+-            WarpState::CalibratingMouse => Some(("calibrating mouse", Tone::Dim)),
++            WarpState::MissingDll => Some(("缺少 latewarp DLL", Tone::Fixed)),
++            WarpState::NgxFailed => Some(("NGX 失败", Tone::Fixed)),
++            WarpState::BlockedByFg if !fw.with_fg => Some(("与帧生成互斥(环境)", Tone::Dim)),
++            WarpState::BlockedByFg => Some(("不支持此帧生成", Tone::Fixed)),
++            WarpState::FieldRefused => Some(("场数据被拒", Tone::Fixed)),
++            WarpState::Stretched => Some(("关闭:画面被拉伸", Tone::Dim)),
++            WarpState::CalibratingMouse => Some(("正在校准鼠标", Tone::Dim)),
+             WarpState::Ready | WarpState::Active => None,
+         };
+         if let Some((text, tone)) = blocked {
+-            out.push(("frame warp", text.into(), tone));
++            out.push(("帧扭曲", text.into(), tone));
+             return out;
+         }
+         if fw.state == WarpState::Ready {
+-            out.push(("frame warp", "Reflex 2 ready".into(), Tone::Dim));
++            out.push(("帧扭曲", "Reflex 2 就绪".into(), Tone::Dim));
+             return out;
+         }
+-        out.push(("frame warp", "Reflex 2".into(), Tone::Rgb(super::super::ok_rgb())));
+-        out.push(("input age", format!("{:.1} ms", fw.age_ms), Tone::Value));
++        out.push(("帧扭曲", "Reflex 2".into(), Tone::Rgb(super::super::ok_rgb())));
++        out.push(("输入延迟", format!("{:.1} ms", fw.age_ms), Tone::Value));
+         let gpu_ms = fw.gpu_us as f64 / 1000.0;
+-        out.push(("warp gpu", format!("{gpu_ms:.2} ms  {:.1} deg", fw.warp_deg), Tone::Value));
++        out.push(("扭曲 GPU", format!("{gpu_ms:.2} ms  {:.1}°", fw.warp_deg), Tone::Value));
+         out
+     }
+ 
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+index aa51488..a4961b8 100644
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -2417,25 +2417,25 @@ impl ProgressWindow {
+         if waiting == 0 {
+             self.last = Activity::default();
+             if of == 0 || listing {
+-                return ProgressText { headline: "Checking shader cache...", detail: None, meter: false };
++                return ProgressText { headline: "正在检查着色器缓存…", detail: None, meter: false };
+             }
+-            return ProgressText { headline: "Finishing startup...", detail: None, meter: true };
++            return ProgressText { headline: "正在完成启动…", detail: None, meter: true };
+         }
+         let loading = current.loading || self.last.loading;
+         let work = current.work.max(self.last.work);
+         self.last = current;
+         let (headline, detail) = if loading {
+             let detail = match work {
+-                ProgressWork::Compiling => Some("Compiling missing shaders..."),
+-                ProgressWork::Building => Some("Building pipelines..."),
++                ProgressWork::Compiling => Some("正在编译缺失的着色器…"),
++                ProgressWork::Building => Some("正在构建管线…"),
+                 _ => None,
+             };
+-            ("Loading shaders from cache...", detail)
++            ("正在从缓存加载着色器…", detail)
+         } else {
+             let headline = match work {
+-                ProgressWork::Compiling => "Compiling shaders...",
+-                ProgressWork::Building => "Building pipelines...",
+-                ProgressWork::Preparing | ProgressWork::Unknown => "Preparing pipelines...",
++                ProgressWork::Compiling => "正在编译着色器…",
++                ProgressWork::Building => "正在构建管线…",
++                ProgressWork::Preparing | ProgressWork::Unknown => "正在准备管线…",
+             };
+             (headline, None)
+         };
+@@ -2540,8 +2540,8 @@ fn progress_panel(text: ProgressText, made: u64, of: u64, pressure: Option<Press
+         panel.rows.push(Row {
+             band: Band::Plain,
+             spans: vec![
+-                Span { column: 0, text: "Pipelines".into(), tone: Tone::Text },
+-                Span { column: COLUMNS.saturating_sub(count.len() as u16), text: count, tone: Tone::Value },
++                Span { column: 0, text: "管线".into(), tone: Tone::Text },
++                Span { column: COLUMNS.saturating_sub(crate::overlay::text_columns(&count) as u16), text: count, tone: Tone::Value },
+             ],
+         });
+         panel.rows.push(Row {
+@@ -2551,15 +2551,14 @@ fn progress_panel(text: ProgressText, made: u64, of: u64, pressure: Option<Press
+     }
+     if let Some(Pressure { resource, slots }) = pressure {
+         let resource = match resource {
+-            super::MemoryLimit::Commit => "Windows commit",
+-            super::MemoryLimit::Ram => "available RAM",
++            super::MemoryLimit::Commit => "Windows 提交内存",
++            super::MemoryLimit::Ram => "可用内存",
+         };
+-        let workers = if slots == 1 { "worker" } else { "workers" };
+         panel.rows.push(Row {
+             band: Band::Plain,
+             spans: vec![Span {
+                 column: 0,
+-                text: format!("Low {resource} - up to {slots} {workers}"),
++                text: format!("{resource}不足 - 最多 {slots} 个线程"),
+                 tone: Tone::Value,
+             }],
+         });
+diff --git a/crates/larp-gpu/src/reflex.rs b/crates/larp-gpu/src/reflex.rs
+index 6ea1872..0344819 100644
+--- a/crates/larp-gpu/src/reflex.rs
++++ b/crates/larp-gpu/src/reflex.rs
+@@ -153,17 +153,17 @@ pub fn status() -> String {
+     let (wanted, paused) = effective_now();
+     if paused {
+         return if WANTED.load(Relaxed) != Mode::Off as u8 {
+-            "Paused while XeSS frame generation uses Intel XeLL.".to_owned()
++            "XeSS 帧生成占用 Intel XeLL 期间已暂停。".to_owned()
+         } else {
+             String::new()
+         };
+     }
+     if GIVEN.load(Relaxed) != wanted {
+-        return "Given to the driver at the title's next frame.".to_owned();
++        return "将在游戏下一帧交给驱动。".to_owned();
+     }
+     match API.get() {
+-        Some(Err(why)) if wanted != Mode::Off as u8 => format!("Not there: {why}."),
+-        _ if wanted != Mode::Off as u8 && !ACTIVE.load(Relaxed) => "The driver refused the mode.".to_owned(),
++        Some(Err(why)) if wanted != Mode::Off as u8 => format!("不可用：{why}。"),
++        _ if wanted != Mode::Off as u8 && !ACTIVE.load(Relaxed) => "驱动拒绝了该模式。".to_owned(),
+         _ => String::new(),
+     }
+ }
+@@ -320,22 +320,22 @@ pub(crate) fn interface() -> Result<Query, String> {
+             // SAFETY: a terminated name.
+             let module = unsafe { LoadLibraryW(name.as_ptr()) };
+             if module.is_null() {
+-                return Err("no nvapi64.dll: the card's driver is not NVIDIA's".into());
++                return Err("缺少 nvapi64.dll：显卡驱动不是 NVIDIA 的".into());
+             }
+             // SAFETY: a loaded module and a terminated name.
+             let query = unsafe { GetProcAddress(module, c"nvapi_QueryInterface".as_ptr().cast()) }
+-                .ok_or("nvapi64.dll has no nvapi_QueryInterface")?;
++                .ok_or("nvapi64.dll 缺少 nvapi_QueryInterface")?;
+             // SAFETY: the export is of that signature.
+             let query: Query = unsafe { std::mem::transmute(query) };
+             // SAFETY: as above.
+             let initialize = unsafe { query(INITIALIZE) };
+             if initialize.is_null() {
+-                return Err("NVAPI has no NvAPI_Initialize".into());
++                return Err("NVAPI 缺少 NvAPI_Initialize".into());
+             }
+             // SAFETY: NVAPI's initialisation, which takes nothing.
+             let status = unsafe { std::mem::transmute::<*mut c_void, unsafe extern "C" fn() -> i32>(initialize)() };
+             if status != 0 {
+-                return Err(format!("NvAPI_Initialize: status {status}"));
++                return Err(format!("NvAPI_Initialize 返回状态 {status}"));
+             }
+             Ok(query)
+         })
+@@ -343,15 +343,15 @@ pub(crate) fn interface() -> Result<Query, String> {
+ }
+ 
+ fn load() -> Result<Api, String> {
+-    let host = crate::host::host().ok_or("no host device")?;
++    let host = crate::host::host().ok_or("没有可用的主机设备")?;
+     if crate::vendor::policy().vendor != crate::vendor::Vendor::Nvidia {
+-        return Err("Reflex requires an NVIDIA adapter".to_owned());
++        return Err("Reflex 需要 NVIDIA 显卡".to_owned());
+     }
+     let query = interface()?;
+     let find = |id: u32, name: &str| {
+         // SAFETY: NVAPI's export ([`Query`]).
+         let f = unsafe { query(id) };
+-        if f.is_null() { Err(format!("NVAPI has no {name}")) } else { Ok(f) }
++        if f.is_null() { Err(format!("NVAPI 缺少 {name}")) } else { Ok(f) }
+     };
+     // SAFETY: each is NVAPI's function of that number, with its signature
+     // from NVAPI's header.
+diff --git a/crates/larp-gpu/src/rr.rs b/crates/larp-gpu/src/rr.rs
+index 4282489..cfc2fc8 100644
+--- a/crates/larp-gpu/src/rr.rs
++++ b/crates/larp-gpu/src/rr.rs
+@@ -87,20 +87,20 @@ pub(crate) fn ready() -> bool {
+ 
+ pub fn status() -> String {
+     if !crate::dlss::rr_available() {
+-        return "Unavailable (NGX SuperSamplingDenoising missing; check bin/dlss/nvngx_dlssd.dll).".to_owned();
++        return "不可用：缺少 NGX SuperSamplingDenoising，请检查 bin/dlss/nvngx_dlssd.dll。".to_owned();
+     }
+     if GIVEN_UP.load(Relaxed) {
+-        return "Fell back to DLSS SR after driver refusals.".to_owned();
++        return "驱动多次拒绝后已回退到 DLSS 超分。".to_owned();
+     }
+     if !asked() {
+-        return "Off (DLSS Super Resolution active).".to_owned();
++        return "已关闭（DLSS 超分生效中）。".to_owned();
+     }
+     let used = USED.load(Relaxed);
+     let fell = FELL_BACK.load(Relaxed);
+     if used > 0 {
+-        format!("Active ({used} upscalings, {fell} SR fallbacks).")
++        format!("已生效（{used} 次超分，{fell} 次回退超分）。")
+     } else {
+-        "On (waiting for G-buffer pass).".to_owned()
++        "已开启（等待 G-buffer 通道）。".to_owned()
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/sharpen.rs b/crates/larp-gpu/src/sharpen.rs
+index ff24463..e43b3c5 100644
+--- a/crates/larp-gpu/src/sharpen.rs
++++ b/crates/larp-gpu/src/sharpen.rs
+@@ -770,19 +770,19 @@ impl Pass {
+ /// For the settings menu: which sharpener runs, or why none.
+ pub fn status() -> String {
+     if strength() <= 0.0 {
+-        return format!("Off (DLSS filter: {}).", mode().label());
++        return format!("已关闭（DLSS 滤镜：{}）。", mode().label());
+     }
+     if let Some(why) = GIVEN_UP.get() {
+-        return format!("{} failed: {why}.", mode().label());
++        return format!("{} 失败：{why}。", mode().label());
+     }
+     match crate::dlss::upscaler() {
+         crate::dlss::DLSS if LAST_DLSS.load(Relaxed) != 0 => {
+-            let space = if HDR.load(Relaxed) { "linear HDR" } else { "SDR" };
+-            format!("{} on DLSS's picture ({space}).", mode().label())
++            let space = if HDR.load(Relaxed) { "线性 HDR" } else { "SDR" };
++            format!("{} 作用于 DLSS 画面（{space}）。", mode().label())
+         }
+-        crate::dlss::DLSS => format!("{} on DLSS's picture.", mode().label()),
+-        crate::dlss::FSR => "FSR's own sharpening (RCAS).".to_owned(),
+-        _ => "The title's own upscaler is not sharpened.".to_owned(),
++        crate::dlss::DLSS => format!("{} 作用于 DLSS 画面。", mode().label()),
++        crate::dlss::FSR => "使用 FSR 自带锐化（RCAS）。".to_owned(),
++        _ => "游戏自带超分画面不做锐化。".to_owned(),
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/streamline.rs b/crates/larp-gpu/src/streamline.rs
+index 50beed4..e939f61 100644
+--- a/crates/larp-gpu/src/streamline.rs
++++ b/crates/larp-gpu/src/streamline.rs
+@@ -572,7 +572,7 @@ fn check_ngx_path(
+         match resolve(parent) {
+             Err(e) if e.kind() == ErrorKind::NotFound => continue,
+             Err(e) if e.kind() == ErrorKind::PermissionDenied => {
+-                return Err(format!("cannot access the NVIDIA NGX model cache ({e})"));
++                return Err(format!("无法访问 NVIDIA NGX 模型缓存（{e}）"));
+             }
+             _ => break,
+         }
+@@ -582,28 +582,28 @@ fn check_ngx_path(
+ 
+ // Keep the exact SDK call and numeric result in the startup log. F10
+ // abbreviates only this prefix so the applicable remedy fits on one row.
+-pub(crate) const SUPPORT_RESULT: &str = "slIsFeatureSupported result ";
++pub(crate) const SUPPORT_RESULT: &str = "slIsFeatureSupported 返回 ";
+ 
+ pub(crate) fn support_error(result: i32) -> String {
+     // Streamline v2.14.16, sl_result.h. This check runs before the driver
+     // reports a maximum multiplier. A failure here says nothing about 4x.
+     let advice = match result {
+-        2 => "Update the NVIDIA driver and relaunch the game",
+-        3 => "Update Windows and restart the PC",
+-        4 => "Enable hardware-accelerated GPU scheduling and reboot",
+-        6 => "No supported GPU found. Check the selected GPU and driver",
+-        7 => "Selected GPU unsupported. Verify the GPU in launcher.log",
+-        _ => "Check the Streamline details in launcher.log",
++        2 => "请更新 NVIDIA 驱动并重启游戏",
++        3 => "请更新 Windows 并重启电脑",
++        4 => "请开启硬件加速 GPU 计划并重启",
++        6 => "未找到受支持的显卡，请检查所选显卡与驱动",
++        7 => "所选显卡不受支持，请在 launcher.log 中核对显卡",
++        _ => "请在 launcher.log 查看 Streamline 详情",
+     };
+     format!("{SUPPORT_RESULT}{result} - {advice}")
+ }
+ 
+ fn load(device: &ID3D12Device) -> Result<Api, String> {
+     use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+-    let dir = folder().ok_or("no folder for its files")?;
++    let dir = folder().ok_or("找不到其文件所在目录")?;
+     let interposer = dir.join("sl.interposer.dll");
+     if !interposer.is_file() {
+-        return Err(format!("no {}", interposer.display()));
++        return Err(format!("缺少 {}", interposer.display()));
+     }
+     verify_signature(&interposer)?;
+     if !crate::host::on_wine() {
+@@ -625,13 +625,13 @@ fn load(device: &ID3D12Device) -> Result<Api, String> {
+     // SAFETY: a terminated full path to a signed library.
+     let module = unsafe { LoadLibraryW(path.as_ptr()) };
+     if module.is_null() {
+-        return Err(format!("{} would not load", interposer.display()));
++        return Err(format!("{} 无法加载", interposer.display()));
+     }
+     let export = |name: &CStr| {
+         // SAFETY: a loaded module and a terminated name.
+         unsafe { GetProcAddress(module, name.as_ptr().cast()) }
+             .map(|f| f as *mut c_void)
+-            .ok_or_else(|| format!("sl.interposer.dll has no {}", name.to_string_lossy()))
++            .ok_or_else(|| format!("sl.interposer.dll 缺少 {}", name.to_string_lossy()))
+     };
+     type Init = unsafe extern "C" fn(*const Preferences, u64) -> i32;
+     type SetDevice = unsafe extern "C" fn(*mut c_void) -> i32;
+@@ -692,7 +692,7 @@ fn load(device: &ID3D12Device) -> Result<Api, String> {
+     // pointers for the run).
+     let result = unsafe { sl_init(&preferences, SDK_VERSION) };
+     if result != 0 {
+-        return Err(format!("slInit: result {result} (sl_result.h)"));
++        return Err(format!("slInit 返回 {result}（sl_result.h）"));
+     }
+     // From here Streamline is initialised: all of it is there, or it is
+     // shut down again and the run goes on without it.
+@@ -715,14 +715,14 @@ fn load(device: &ID3D12Device) -> Result<Api, String> {
+         // SAFETY: the host device, which lives as long as the process.
+         let result = unsafe { set_device(device.as_raw()) };
+         if result != 0 {
+-            return Err(format!("slSetD3DDevice: result {result}"));
++            return Err(format!("slSetD3DDevice 返回 {result}"));
+         }
+         let function = |feature: u32, name: &CStr| {
+             let mut f = std::ptr::null_mut();
+             // SAFETY: a feature number, a terminated name and the out pointer.
+             let result = unsafe { feature_function(feature, name.as_ptr(), &mut f) };
+             if result != 0 || f.is_null() {
+-                Err(format!("{}: result {result} (is its plugin in the folder?)", name.to_string_lossy()))
++                Err(format!("{}：返回 {result}（检查插件是否在该目录）", name.to_string_lossy()))
+             } else {
+                 Ok(f)
+             }
+@@ -896,16 +896,16 @@ fn verify(path: &std::path::Path, signer: Option<&str>) -> Result<(), String> {
+         (status, signed_by)
+     };
+     if status != 0 {
+-        return Err(format!("{} is not validly signed (WinVerifyTrust {:#010x})", path.display(), status as u32));
++        return Err(format!("{} 签名无效（WinVerifyTrust {:#010x}）", path.display(), status as u32));
+     }
+     match (signer, signed_by) {
+         (None, _) => Ok(()),
+         (Some(wanted), Some(name)) if name == wanted => Ok(()),
+         (Some(wanted), Some(name)) => {
+-            Err(format!("{} is signed by {name}, not {wanted}", path.display()))
++            Err(format!("{} 的签名者是 {name}，而非 {wanted}", path.display()))
+         }
+         (Some(wanted), None) => Err(format!(
+-            "{}: who signed it could not be read (wanted {wanted})",
++            "{}：无法读取签名者（需要 {wanted}）",
+             path.display()
+         )),
+     }
+diff --git a/crates/larp-gpu/src/xefg.rs b/crates/larp-gpu/src/xefg.rs
+index 421b960..bc3a6e1 100644
+--- a/crates/larp-gpu/src/xefg.rs
++++ b/crates/larp-gpu/src/xefg.rs
+@@ -259,7 +259,7 @@ fn resolve_xess_dir() -> Result<std::path::PathBuf, String> {
+             }
+         }
+     }
+-    Err("LARP_XESS_PATH unset (and libxess_fg.dll/libxell.dll not found beside exe or in xess\\)".to_owned())
++    Err("未设置 LARP_XESS_PATH（exe 旁和 xess\\ 下也没找到 libxess_fg.dll 与 libxell.dll）".to_owned())
+ }
+ 
+ fn load() -> Result<Api, String> {
+@@ -271,13 +271,13 @@ fn load() -> Result<Api, String> {
+         let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
+         // SAFETY: a terminated path.
+         let module = unsafe { LoadLibraryExW(wide.as_ptr(), null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH) };
+-        if module.is_null() { Err(format!("no {path}")) } else { Ok(module) }
++        if module.is_null() { Err(format!("找不到 {path}")) } else { Ok(module) }
+     };
+     let xell = open("libxell.dll")?;
+     let fg = open("libxess_fg.dll")?;
+     let find = |m, name: &CStr| -> Result<usize, String> {
+         // SAFETY: a loaded module and a terminated name.
+-        unsafe { GetProcAddress(m, name.as_ptr().cast()) }.map(|f| f as usize).ok_or_else(|| format!("no {}", name.to_string_lossy()))
++        unsafe { GetProcAddress(m, name.as_ptr().cast()) }.map(|f| f as usize).ok_or_else(|| format!("找不到 {}", name.to_string_lossy()))
+     };
+     macro_rules! f {
+         ($m:expr, $n:literal) => {
+@@ -485,12 +485,12 @@ fn build(
+     hwnd: HWND,
+     desc: &DXGI_SWAP_CHAIN_DESC1,
+ ) -> Result<(IDXGISwapChain3, Running, u32), String> {
+-    let api = API.get_or_init(load).as_ref().map_err(|why| format!("loading: {why}"))?;
++    let api = API.get_or_init(load).as_ref().map_err(|why| format!("加载失败：{why}"))?;
+     let mut xell = null_mut();
+     // SAFETY: a live device and room for the result.
+     checked("XeLL create", unsafe { (api.xell_create)(device.as_raw(), &mut xell) })?;
+     if xell.is_null() {
+-        return Err("null XeLL handle".into());
++        return Err("XeLL 句柄为空".into());
+     }
+     let latency = Owned(xell, api.xell_destroy);
+     // SAFETY: XeLL owns a live context. Bit zero enables latency reduction.
+@@ -501,7 +501,7 @@ fn build(
+     // SAFETY: as above.
+     checked("FG create", unsafe { (api.create)(device.as_raw(), &mut fg) })?;
+     if fg.is_null() {
+-        return Err("null FG handle".into());
++        return Err("FG 句柄为空".into());
+     }
+     let generation = Owned(fg, api.destroy);
+     let flags = INIT_INVERTED_DEPTH;
+@@ -531,7 +531,7 @@ fn build(
+         checked("proxy fetch", (api.swap_chain_ptr)(fg, &IDXGISwapChain4::IID, &mut chain))?;
+     }
+     if chain.is_null() {
+-        return Err("null proxy".into());
++        return Err("代理交换链为空".into());
+     }
+     // SAFETY: successful GetSwapChainPtr returned an owned reference.
+     let proxy = unsafe { IDXGISwapChain4::from_raw(chain) };
+@@ -540,11 +540,11 @@ fn build(
+     checked("properties", unsafe { (api.properties)(fg, &mut props) })?;
+     let interpolated = (asked() - 1).min(props.max_supported_interpolations);
+     if interpolated == 0 {
+-        return Err("no supported interpolation count".into());
++        return Err("不支持的插帧倍率".into());
+     }
+     // SAFETY: the count is within the reported range.
+     checked("interpolation count", unsafe { (api.set_interpolated)(fg, interpolated) })?;
+-    let swap_chain = proxy.cast().map_err(|e| format!("proxy cast: {e}"))?;
++    let swap_chain = proxy.cast().map_err(|e| format!("代理交换链转换失败：{e}"))?;
+     tracing::info!(
+         version = VERSION.get().map_or("?", String::as_str),
+         asked = asked(),
+diff --git a/crates/larp-gpu/src/xess.rs b/crates/larp-gpu/src/xess.rs
+index dfdfe10..c2a8e71 100644
+--- a/crates/larp-gpu/src/xess.rs
++++ b/crates/larp-gpu/src/xess.rs
+@@ -196,7 +196,7 @@ fn export(module: usize, name: &std::ffi::CStr) -> Result<usize, String> {
+     // SAFETY: a loaded module and a terminated name.
+     match unsafe { GetProcAddress(module as _, name.as_ptr().cast()) } {
+         Some(f) => Ok(f as usize),
+-        None => Err(format!("{LIBRARY} has no {}", name.to_string_lossy())),
++        None => Err(format!("{LIBRARY} 缺少 {}", name.to_string_lossy())),
+     }
+ }
+ 
+@@ -208,7 +208,7 @@ pub fn prepare() -> Result<String, String> {
+     // (asked before the host device is made: not answered for good, as
+     // the next ask may come once it is)
+     if ANSWER.get().is_none() && crate::host::host().is_none() {
+-        return Err("no host D3D12 device yet".to_owned());
++        return Err("尚无 D3D12 设备".to_owned());
+     }
+     ANSWER.get_or_init(load).clone()
+ }
+@@ -227,13 +227,13 @@ pub fn loaded() -> bool {
+ 
+ fn load() -> Result<String, String> {
+     use windows_sys::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
+-    let host = crate::host::host().ok_or("no host D3D12 device")?;
++    let host = crate::host::host().ok_or("没有可用的 D3D12 设备")?;
+     let path = library_path()?;
+     let w = wide(&path);
+     // SAFETY: a terminated path.
+     let module = unsafe { LoadLibraryExW(w.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH) };
+     if module.is_null() {
+-        return Err(format!("{LIBRARY} at {path} did not load"));
++        return Err(format!("{LIBRARY} 无法加载（{path}）"));
+     }
+     let module = module as usize;
+     let get_version = export(module, c"xessGetVersion")?;
+@@ -265,7 +265,7 @@ fn load() -> Result<String, String> {
+     // SAFETY: the host device and an out pointer.
+     let result = unsafe { (api.create)(host.device.as_raw(), &mut probe) };
+     if result < SUCCESS || probe.is_null() {
+-        return Err(format!("XeSS {version} at {path} takes no context on this card ({})", result_name(result)));
++        return Err(format!("XeSS {version} 无法在此显卡创建上下文（{path}）：{}", result_name(result)));
+     }
+     // SAFETY: the context just made.
+     unsafe { (api.destroy)(probe) };
+@@ -276,22 +276,22 @@ fn load() -> Result<String, String> {
+ 
+ fn result_name(result: i32) -> String {
+     let name = match result {
+-        1 => "warning: nonexisting folder",
+-        2 => "warning: old driver",
+-        0 => "success",
+-        -1 => "unsupported device",
+-        -2 => "unsupported driver",
+-        -3 => "uninitialized",
+-        -4 => "invalid argument",
+-        -5 => "device out of memory",
+-        -6 => "device error",
+-        -7 => "not implemented",
+-        -8 => "invalid context",
+-        -9 => "operation in progress",
+-        -10 => "unsupported",
+-        -11 => "cannot load library",
+-        -12 => "wrong call order",
+-        _ => "unknown",
++        1 => "警告：目录不存在",
++        2 => "警告：驱动过旧",
++        0 => "成功",
++        -1 => "设备不受支持",
++        -2 => "驱动不受支持",
++        -3 => "未初始化",
++        -4 => "参数无效",
++        -5 => "设备显存不足",
++        -6 => "设备错误",
++        -7 => "未实现",
++        -8 => "上下文无效",
++        -9 => "操作进行中",
++        -10 => "不支持",
++        -11 => "无法加载库",
++        -12 => "调用顺序错误",
++        _ => "未知错误",
+     };
+     format!("{result}, {name}")
+ }
+diff --git a/crates/larp-hle/src/modules/gameinput/mnk.rs b/crates/larp-hle/src/modules/gameinput/mnk.rs
+index 7dfca2e..67228bb 100644
+--- a/crates/larp-hle/src/modules/gameinput/mnk.rs
++++ b/crates/larp-hle/src/modules/gameinput/mnk.rs
+@@ -449,45 +449,45 @@ pub(crate) struct ControlMeta {
+ }
+ 
+ pub(crate) const CONTROLS: &[ControlMeta] = &[
+-    ControlMeta { key: "MoveUp", aliases: &[], label: "Move / Gas (LS Up)", about: "Move forward on foot, accelerate in vehicles when KeyboardDriving=1.", default_text: "W" },
+-    ControlMeta { key: "MoveDown", aliases: &[], label: "Back / Brake (LS Down)", about: "Move backward on foot, brake/reverse in vehicles when KeyboardDriving=1.", default_text: "S" },
+-    ControlMeta { key: "MoveLeft", aliases: &[], label: "Strafe / Steer Left", about: "Left stick left.", default_text: "A" },
+-    ControlMeta { key: "MoveRight", aliases: &[], label: "Strafe / Steer Right", about: "Left stick right.", default_text: "D" },
+-    ControlMeta { key: "Sprint", aliases: &[], label: "Auto-Sprint (Optional)", about: "Optional dedicated sprint key while moving (uses SprintMode: tap/holda/click/hold). Default none since A = Shift, Enter.", default_text: "none" },
+-    ControlMeta { key: "RT", aliases: &[], label: "Shoot / Right Trigger", about: "Hold O for half RT. Add Alt (RightStickMouse) outside paired prompts or in vehicles. Top-row 9/0 lower/raise. Release O to reset. Free keys only.", default_text: "Mouse1" },
+-    ControlMeta { key: "LT", aliases: &[], label: "Aim / Left Trigger", about: "Hold U for half LT. Add Alt (RightStickMouse) outside paired prompts or in vehicles. Top-row 7/8 lower/raise. Release U to reset. Free keys only.", default_text: "Mouse2" },
+-    ControlMeta { key: "A", aliases: &[], label: "Sprint / Confirm (A)", about: "Xbox A button: sprint/run, swim faster, confirm in menus (Shift + Enter by default).", default_text: "Shift, Enter" },
+-    ControlMeta { key: "B", aliases: &[], label: "Reload / Cancel (B)", about: "Xbox B button (reload, cancel/back).", default_text: "R, Backspace" },
+-    ControlMeta { key: "X", aliases: &[], label: "Jump / Melee (X)", about: "Xbox X button (jump, climb, boat jump, Auto Drive, Camera 1/2/3 on Hold Down, drive-by weapon switch).", default_text: "Space, X" },
+-    ControlMeta { key: "Y", aliases: &[], label: "Enter / Exit Vehicle (Y)", about: "Xbox Y button.", default_text: "F" },
+-    ControlMeta { key: "LB", aliases: &[], label: "Weapon Wheel / Loadout (LB)", about: "Xbox Left Bumper.", default_text: "Tab" },
+-    ControlMeta { key: "RB", aliases: &[], label: "Cover / Car Fire (RB)", about: "Xbox Right Bumper.", default_text: "Q, Mouse5" },
+-    ControlMeta { key: "LS", aliases: &[], label: "Crouch / Gear (LS)", about: "Crouch on foot. Driving uses Shift/Ctrl to lean. In flight dedicated pitch keys take priority.", default_text: "Ctrl" },
+-    ControlMeta { key: "RS", aliases: &[], label: "Look Behind (RS)", about: "Xbox Right Stick click.", default_text: "C, Mouse3" },
+-    ControlMeta { key: "Focus", aliases: &[], label: "Focus / Special (LS+RS)", about: "1-button LS + RS press simultaneously.", default_text: "CapsLock, Mouse4" },
+-    ControlMeta { key: "Menu", aliases: &[], label: "Pause / Menu (Start)", about: "Open pause menu.", default_text: "Esc" },
+-    ControlMeta { key: "View", aliases: &[], label: "Map / View", about: "Sends the View button to open the map. For Quick Navigation, hold D-Pad Down and press Space to cycle cameras. Press F7 for first-person view.", default_text: "V" },
+-    ControlMeta { key: "DpadUp", aliases: &[], label: "D-Pad Up (Phone)", about: "D-Pad Up / Cellphone.", default_text: "Up" },
+-    ControlMeta { key: "DpadDown", aliases: &[], label: "D-Pad Down", about: "Hold for Quick Navigation. Press Space while holding to cycle cameras.", default_text: "Down" },
+-    ControlMeta { key: "DpadLeft", aliases: &[], label: "D-Pad Left", about: "D-Pad Left / Vehicle Menu.", default_text: "Left" },
+-    ControlMeta { key: "DpadRight", aliases: &[], label: "D-Pad Right / Interact", about: "D-Pad Right / Context Interact / Partner Menu.", default_text: "E, Right" },
+-    ControlMeta { key: "Horn", aliases: &[], label: "Horn", about: "Sound the horn while driving. Ctrl and Shift are reserved for leaning by default.", default_text: "N" },
+-    ControlMeta { key: "Handbrake", aliases: &[], label: "Driving Handbrake (A)", about: "Land-vehicle handbrake when KeyboardDriving=1 (boats keep Space=X to jump).", default_text: "Space" },
+-    ControlMeta { key: "AircraftYawLeft", aliases: &["aircraft_yaw_left", "YawLeft"], label: "Aircraft Yaw Left (X)", about: "Yaw left in aircraft when KeyboardDriving=1 (Space fires RB when Q is yaw).", default_text: "Q" },
+-    ControlMeta { key: "AircraftYawRight", aliases: &["aircraft_yaw_right", "YawRight"], label: "Aircraft Yaw Right (B)", about: "Yaw right in aircraft when KeyboardDriving=1 (default E; Delete disables).", default_text: "E" },
+-    ControlMeta { key: "AircraftPitchForward", aliases: &[], label: "Aircraft Pitch Forward", about: "Lower the nose. Bind both pitch directions to use forward/back for throttle.", default_text: "Shift" },
+-    ControlMeta { key: "AircraftPitchBack", aliases: &[], label: "Aircraft Pitch Back", about: "Raise the nose. Clear either pitch direction to restore forward/back for pitch.", default_text: "Ctrl" },
+-    ControlMeta { key: "AircraftGear", aliases: &["aircraft_gear", "LandingGear"], label: "Aircraft Landing Gear (LS)", about: "Toggle landing gear while piloting. This key takes priority over Quick Throw.", default_text: "G" },
+-    ControlMeta { key: "Headlights", aliases: &["headlights"], label: "Vehicle Headlights (Native)", about: "Native PC headlights toggle in cars without ducking (requires NativeActions=1).", default_text: "H" },
+-    ControlMeta { key: "QuickThrow", aliases: &["quick_throw"], label: "Quick Throw / Detonate", about: "Native PC quick-throw while aiming and detonate explosives (requires NativeActions=1).", default_text: "G" },
+-    ControlMeta { key: "SwitchShoulder", aliases: &["switch_shoulder"], label: "Switch Shoulder (Aiming)", about: "Native PC camera shoulder swap while aiming on foot without jumping (requires NativeActions=1).", default_text: "X" },
+-    ControlMeta { key: "Dive", aliases: &["dive"], label: "Swim Dive (Native)", about: "Native PC underwater dive key while swimming (requires NativeActions=1).", default_text: "Ctrl" },
+-    ControlMeta { key: "VehicleAim", aliases: &["vehicle_aim"], label: "Vehicle Drive-By Aim", about: "Native PC car/boat drive-by aim without braking or opening Weapon Wheel (requires NativeActions=1).", default_text: "Mouse2" },
+-    ControlMeta { key: "RightStickMouse", aliases: &["right_stick_mouse"], label: "Mouse -> Right Stick", about: "Hold under NativeAim=1 for a steady 360-degree Right Stick with mouse (hotwiring/lockpicking/fishing).", default_text: "Alt" },
+-    ControlMeta { key: "LookUp", aliases: &[], label: "Right Stick Up (Minigame)", about: "Keyboard Right Stick up fallback. Hold the mouse right-stick modifier (default Alt) for full WASD in vehicles.", default_text: "I" },
+-    ControlMeta { key: "LookDown", aliases: &[], label: "Right Stick Down (Minigame)", about: "Keyboard Right Stick down fallback (hotwiring/lockpicking).", default_text: "K" },
+-    ControlMeta { key: "LookLeft", aliases: &[], label: "Right Stick Left (Minigame)", about: "Keyboard Right Stick left fallback (hotwiring/lockpicking).", default_text: "J" },
+-    ControlMeta { key: "LookRight", aliases: &[], label: "Right Stick Right (Minigame)", about: "Keyboard Right Stick right fallback (hotwiring/lockpicking).", default_text: "L" },
++    ControlMeta { key: "MoveUp", aliases: &[], label: "前进 / 油门 (左摇杆上)", about: "步行前进，KeyboardDriving=1 时载具加速。", default_text: "W" },
++    ControlMeta { key: "MoveDown", aliases: &[], label: "后退 / 刹车 (左摇杆下)", about: "步行后退，KeyboardDriving=1 时刹车/倒车。", default_text: "S" },
++    ControlMeta { key: "MoveLeft", aliases: &[], label: "左移 / 左转", about: "左摇杆向左。", default_text: "A" },
++    ControlMeta { key: "MoveRight", aliases: &[], label: "右移 / 右转", about: "左摇杆向右。", default_text: "D" },
++    ControlMeta { key: "Sprint", aliases: &[], label: "自动冲刺（可选）", about: "移动时专用的可选冲刺键（由 SprintMode 决定：轻点/按住 A/点按按住）。A 默认已绑 Shift、Enter，通常留空。", default_text: "none" },
++    ControlMeta { key: "RT", aliases: &[], label: "射击 / 右扳机", about: "按住 O 等于半程 RT；在配对提示外或载具中加 Alt（RightStickMouse）；主键盘 9/0 降低/提高；松开 O 复位。仅空闲键。", default_text: "Mouse1" },
++    ControlMeta { key: "LT", aliases: &[], label: "瞄准 / 左扳机", about: "按住 U 等于半程 LT；在配对提示外或载具中加 Alt（RightStickMouse）；主键盘 7/8 降低/提高；松开 U 复位。仅空闲键。", default_text: "Mouse2" },
++    ControlMeta { key: "A", aliases: &[], label: "冲刺 / 确认 (A)", about: "Xbox A 键：冲刺/奔跑、加速游泳、菜单确认（默认 Shift + Enter）。", default_text: "Shift, Enter" },
++    ControlMeta { key: "B", aliases: &[], label: "装弹 / 取消 (B)", about: "Xbox B 键（装弹、取消/返回）。", default_text: "R, Backspace" },
++    ControlMeta { key: "X", aliases: &[], label: "跳跃 / 近战 (X)", about: "Xbox X 键（跳跃、攀爬、跳船、自动巡航；按住下方向时切换镜头 1/2/3；驾车射击切换武器）。", default_text: "Space, X" },
++    ControlMeta { key: "Y", aliases: &[], label: "上 / 下车 (Y)", about: "Xbox Y 键。", default_text: "F" },
++    ControlMeta { key: "LB", aliases: &[], label: "武器轮盘 / 配装 (LB)", about: "Xbox 左肩键。", default_text: "Tab" },
++    ControlMeta { key: "RB", aliases: &[], label: "掩体 / 车载射击 (RB)", about: "Xbox 右肩键。", default_text: "Q, Mouse5" },
++    ControlMeta { key: "LS", aliases: &[], label: "下蹲 / 换挡 (LS)", about: "步行下蹲；驾驶用 Shift/Ctrl 倾斜；飞行时专用俯仰键优先。", default_text: "Ctrl" },
++    ControlMeta { key: "RS", aliases: &[], label: "向后看 (RS)", about: "Xbox 右摇杆按下。", default_text: "C, Mouse3" },
++    ControlMeta { key: "Focus", aliases: &[], label: "专注 / 特殊 (LS+RS)", about: "单键同时按 LS + RS。", default_text: "CapsLock, Mouse4" },
++    ControlMeta { key: "Menu", aliases: &[], label: "暂停 / 菜单 (Start)", about: "打开暂停菜单。", default_text: "Esc" },
++    ControlMeta { key: "View", aliases: &[], label: "地图 / 视图键", about: "发送 View 键打开地图。快速导航时按住十字键下再按空格切换镜头。按 F7 进入第一人称。", default_text: "V" },
++    ControlMeta { key: "DpadUp", aliases: &[], label: "十字键上 (手机)", about: "十字键上 / 手机。", default_text: "Up" },
++    ControlMeta { key: "DpadDown", aliases: &[], label: "十字键下", about: "按住进入快速导航；按住时按空格切换镜头。", default_text: "Down" },
++    ControlMeta { key: "DpadLeft", aliases: &[], label: "十字键左", about: "十字键左 / 载具菜单。", default_text: "Left" },
++    ControlMeta { key: "DpadRight", aliases: &[], label: "十字键右 / 互动", about: "十字键右 / 情境互动 / 伙伴菜单。", default_text: "E, Right" },
++    ControlMeta { key: "Horn", aliases: &[], label: "喇叭", about: "驾驶时鸣笛。Ctrl 与 Shift 默认保留给倾斜。", default_text: "N" },
++    ControlMeta { key: "Handbrake", aliases: &[], label: "驾驶手刹 (A)", about: "KeyboardDriving=1 时陆地载具手刹（船仍用空格=X 跳跃）。", default_text: "Space" },
++    ControlMeta { key: "AircraftYawLeft", aliases: &["aircraft_yaw_left", "YawLeft"], label: "飞机左偏航 (X)", about: "KeyboardDriving=1 时飞机左偏航（Q 用作偏航时空格触发 RB）。", default_text: "Q" },
++    ControlMeta { key: "AircraftYawRight", aliases: &["aircraft_yaw_right", "YawRight"], label: "飞机右偏航 (B)", about: "KeyboardDriving=1 时飞机右偏航（默认 E；Delete 禁用）。", default_text: "E" },
++    ControlMeta { key: "AircraftPitchForward", aliases: &[], label: "飞机低头", about: "压低机头。俯仰两向都绑定时，前进/后退用于油门。", default_text: "Shift" },
++    ControlMeta { key: "AircraftPitchBack", aliases: &[], label: "飞机抬头", about: "抬起机头。清除任一俯仰方向即恢复前进/后退控制俯仰。", default_text: "Ctrl" },
++    ControlMeta { key: "AircraftGear", aliases: &["aircraft_gear", "LandingGear"], label: "飞机起落架 (LS)", about: "驾驶飞机时切换起落架。此键优先于快速投掷。", default_text: "G" },
++    ControlMeta { key: "Headlights", aliases: &["headlights"], label: "载具大灯（原生）", about: "车内原生 PC 大灯开关，无需闪避动作（需 NativeActions=1）。", default_text: "H" },
++    ControlMeta { key: "QuickThrow", aliases: &["quick_throw"], label: "快速投掷 / 引爆", about: "瞄准时原生 PC 快速投掷并引爆爆炸物（需 NativeActions=1）。", default_text: "G" },
++    ControlMeta { key: "SwitchShoulder", aliases: &["switch_shoulder"], label: "切换左右肩（瞄准）", about: "步行瞄准时原生 PC 切换镜头肩侧，不会跳跃（需 NativeActions=1）。", default_text: "X" },
++    ControlMeta { key: "Dive", aliases: &["dive"], label: "游泳下潜（原生）", about: "游泳时原生 PC 水下下潜键（需 NativeActions=1）。", default_text: "Ctrl" },
++    ControlMeta { key: "VehicleAim", aliases: &["vehicle_aim"], label: "载具探身瞄准", about: "原生 PC 车/船探身瞄准，不会刹车或打开武器轮盘（需 NativeActions=1）。", default_text: "Mouse2" },
++    ControlMeta { key: "RightStickMouse", aliases: &["right_stick_mouse"], label: "鼠标 → 右摇杆", about: "NativeAim=1 时按住提供稳定的 360° 鼠标右摇杆（撬锁/接线/钓鱼）。", default_text: "Alt" },
++    ControlMeta { key: "LookUp", aliases: &[], label: "右摇杆上（小游戏）", about: "键盘右摇杆上回退键。载具中按住鼠标右摇杆修饰键（默认 Alt）可用完整 WASD。", default_text: "I" },
++    ControlMeta { key: "LookDown", aliases: &[], label: "右摇杆下（小游戏）", about: "键盘右摇杆下回退键（接线/撬锁）。", default_text: "K" },
++    ControlMeta { key: "LookLeft", aliases: &[], label: "右摇杆左（小游戏）", about: "键盘右摇杆左回退键（接线/撬锁）。", default_text: "J" },
++    ControlMeta { key: "LookRight", aliases: &[], label: "右摇杆右（小游戏）", about: "键盘右摇杆右回退键（接线/撬锁）。", default_text: "L" },
+ ];
+ 
+ // Native look's default when a live edit removes AimSensitivity.
+@@ -1776,17 +1776,17 @@ pub(crate) fn set_auto_pad_layout(on: bool) -> Result<PathBuf, String> {
+ 
+ pub(crate) fn format_binding(control_key: &str) -> String {
+     let Some(b) = load_bindings() else {
+-        return "(off)".to_owned();
++        return "(关闭)".to_owned();
+     };
+     let fmt_list = |vks: &[u8]| -> String {
+         if vks.is_empty() {
+-            "(unbound)".to_owned()
++            "(未绑定)".to_owned()
+         } else {
+             vks.iter().copied().map(vk_name).collect::<Vec<_>>().join(", ")
+         }
+     };
+     let fmt_one = |vk: u8| -> String {
+-        if vk == 0 { "(unbound)".to_owned() } else { vk_name(vk) }
++        if vk == 0 { "(未绑定)".to_owned() } else { vk_name(vk) }
+     };
+     if control_key.eq_ignore_ascii_case("Sprint") {
+         return fmt_list(&b.sprint);
+diff --git a/crates/larp-hle/src/population.rs b/crates/larp-hle/src/population.rs
+index 73244fe..21d2e38 100644
+--- a/crates/larp-hle/src/population.rs
++++ b/crates/larp-hle/src/population.rs
+@@ -138,7 +138,7 @@ impl PopulationState {
+         if self.is_crowd_hooked() {
+             String::new()
+         } else {
+-            "Crowd density hooks are unavailable for this build.".to_owned()
++            "此游戏版本不支持人群密度钩子。".to_owned()
+         }
+     }
+ 
+@@ -146,7 +146,7 @@ impl PopulationState {
+         if self.is_traffic_hooked() {
+             String::new()
+         } else {
+-            "Traffic density hooks are unavailable for this build.".to_owned()
++            "此游戏版本不支持交通密度钩子。".to_owned()
+         }
+     }
+ }
+diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
+index 276f768..88e129a 100644
+--- a/crates/larp-hle/src/settings.rs
++++ b/crates/larp-hle/src/settings.rs
+@@ -81,10 +81,10 @@ impl Opt {
+     fn when(&self, live: bool) -> When {
+         match self.def.when {
+             When::Now | When::Reset if !live && self.def.target.in_block() => {
+-                When::Start("no hook of the condition of the settings manager's update")
++                When::Start("未挂钩到设置管理器的更新条件")
+             }
+             When::Reset if matches!(self.def.target, Target::Upscaler | Target::UpscalerScale) && !larp_gpu::dlss::live() => {
+-                When::Start("none of DLSS, FSR and XeSS is there, or no hook of the title's frame reset")
++                When::Start("未安装 DLSS/FSR/XeSS，或未挂钩帧重置")
+             }
+             w => w,
+         }
+@@ -385,17 +385,17 @@ fn ours(target: Target, value: Option<f64>) {
+ fn ours_status(def: &Setting) -> String {
+     if matches!(def.key, "hdr_peak_brightness" | "hdr_black_level" | "hdr_brightness" | "hdr_paper_white") {
+         if !larp_gpu::hdr::hdr_active() {
+-            return "No effect while HDR10 is inactive.".into();
++            return "HDR10 未启用时无效。".into();
+         }
+         if def.key == "hdr_peak_brightness"
+             && let Some([_, peak, _]) = larp_gpu::hdr::display_info()
+         {
+-            return format!("HDR10 display peak used by the game is {peak:.0} nits.");
++            return format!("游戏使用的 HDR10 屏幕峰值是 {peak:.0} 尼特。");
+         }
+     }
+     match def.target {
+         Target::RainFix if !RAIN_HOOK.load(Ordering::Relaxed) => {
+-            "Rain Fix unavailable. Requires the weather hook for build 1.0.2.1.".into()
++            "雨修复不可用：仅 1.0.2.1 版本支持天气钩子。".into()
+         }
+         Target::RainFix => String::new(),
+         Target::Reflex => larp_gpu::reflex::status(),
+@@ -416,7 +416,7 @@ fn ours_status(def: &Setting) -> String {
+             if crate::mouselook::pad_screens_supported() {
+                 String::new()
+             } else {
+-                "Stick response inactive on this build. Your choices are saved.".into()
++                "此游戏版本不支持摇杆响应，你的选择已保存。".into()
+             }
+         }
+         Target::FirstPerson
+diff --git a/crates/larp-hle/src/settings/file.rs b/crates/larp-hle/src/settings/file.rs
+index 9ef1233..fb40678 100644
+--- a/crates/larp-hle/src/settings/file.rs
++++ b/crates/larp-hle/src/settings/file.rs
+@@ -142,9 +142,9 @@ pub(super) fn values(setting: &Setting) -> String {
+ /// When a change takes effect, as the file's comments and the menu say it.
+ pub(super) fn when(when: When) -> String {
+     match when {
+-        When::Now => "Takes effect at once.".into(),
+-        When::Reset => "Takes effect at once: the title makes its renderer's resources again.".into(),
+-        When::Start(why) => format!("Takes effect at the next start ({why})."),
++        When::Now => "立即生效。".into(),
++        When::Reset => "立即生效：游戏会重建渲染器资源。".into(),
++        When::Start(why) => format!("下次启动生效（{why}）。"),
+     }
+ }
+ 
+diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
+index 299c399..cacf446 100644
+--- a/crates/larp-hle/src/settings/menu.rs
++++ b/crates/larp-hle/src/settings/menu.rs
+@@ -65,7 +65,7 @@ const HDR_FX_PAGE: usize = 1;
+ const UNTESTED_PAGE: usize = 2;
+ const CONTROLS_PAGE: usize = 3;
+ const PAGE_COUNT: usize = 4;
+-const PAGE_NAMES: [&str; PAGE_COUNT] = ["Picture", "HDR & FX", "Untested", "Controls"];
++const PAGE_NAMES: [&str; PAGE_COUNT] = ["画面", "HDR 与特效", "未验证", "操控"];
+ 
+ const AIM_SENS_STEPS: &[f32] = &[
+     0.0004, 0.0006, 0.0008, 0.0010, 0.0012, 0.0015, 0.0018, 0.0022, 0.0026, 0.0030, 0.0040, 0.0050,
+@@ -321,25 +321,25 @@ fn poll(s: &mut State, held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+             s.menu.rebind = None;
+             s.menu.repeat = None;
+             if vk == 0x1B /* Esc */ {
+-                s.menu.note = Some("Rebind cancelled.".to_owned());
++                s.menu.note = Some("已取消改键。".to_owned());
+             } else if vk == 0x2E /* Delete */ {
+                 s.menu.note = Some(match mnk::set_binding(meta.key, None) {
+                     Ok(path) => format!(
+-                        "Cleared {} (saved {}).",
++                        "已清除 {}（已保存 {}）。",
+                         meta.label,
+                         path.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Cleared {}, could not save ({e}).", meta.label),
++                    Err(e) => format!("已清除 {}，但保存失败（{e}）。", meta.label),
+                 });
+             } else {
+                 let name = mnk::vk_name(vk);
+                 s.menu.note = Some(match mnk::set_binding(meta.key, Some(vk)) {
+                     Ok(path) => format!(
+-                        "Bound {} -> {name} ({}).",
++                        "已绑定 {} -> {name}（{}）。",
+                         meta.label,
+                         path.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Could not bind {} -> {name} ({e}).", meta.label),
++                    Err(e) => format!("无法绑定 {} -> {name}（{e}）。", meta.label),
+                 });
+             }
+             show(s);
+@@ -569,7 +569,7 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+     };
+     s.menu.note = Some(match res {
+         Ok(msg) => msg,
+-        Err(e) => format!("Could not save bindings.ini ({e})."),
++        Err(e) => format!("无法保存 bindings.ini（{e}）。"),
+     });
+ }
+ 
+@@ -633,7 +633,7 @@ fn act_on_controls(s: &mut State, act: u32) {
+             return;
+         }
+         if !mnk::enabled() {
+-            s.menu.note = Some("Mouse & Keyboard inactive (check Enabled=1 or bindings.ini syntax).".to_owned());
++            s.menu.note = Some("鼠标键盘未启用（请检查 Enabled=1 或 bindings.ini 语法）。".to_owned());
+             return;
+         }
+         match row {
+@@ -647,7 +647,7 @@ fn act_on_controls(s: &mut State, act: u32) {
+                         "Reset controls to defaults ({}).",
+                         p.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Could not reset bindings.ini ({e})."),
++                    Err(e) => format!("无法重置 bindings.ini（{e}）。"),
+                 });
+             }
+             _ => s.menu.edit = Some(control_current_idx(row)),
+@@ -693,7 +693,7 @@ fn act_on(s: &mut State, act: u32) {
+         match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
+             Some(var) => {
+                 s.menu.note = Some(format!(
+-                    "Fixed by {var} in the environment: not changed here."
++                    "由环境变量 {var} 固定：此处不能修改。"
+                 ))
+             }
+             None => {
+@@ -737,7 +737,7 @@ fn change(s: &mut State, o: usize, to: Pick) {
+         if def.target == Target::FirstPersonFov {
+             super::ours(def.target, opt.written());
+         }
+-        s.menu.note = Some("Could not save settings.ini. Check file access and try again.".into());
++        s.menu.note = Some("无法保存 settings.ini，请检查文件权限后重试。".into());
+         tracing::warn!(path = %s.path.display(), %e, "settings: menu choice not saved");
+         return;
+     }
+@@ -765,19 +765,104 @@ fn change(s: &mut State, o: usize, to: Pick) {
+     );
+ }
+ 
++/// Chinese text for a setting's value (`Opt::text`): plain numbers, sizes
++/// and vendor names pass through; words the menu shows are translated.
++fn value_zh(text: &str) -> String {
++    let t = text.trim();
++    if let Some(rest) = t.strip_prefix("default (").and_then(|r| r.strip_suffix(')')) {
++        return format!("默认 ({})", value_zh(rest));
++    }
++    if let Some(rest) = t.strip_prefix("title (").and_then(|r| r.strip_suffix(')')) {
++        return format!("游戏 ({rest})");
++    }
++    if let Some(rest) = t.strip_prefix("auto (") {
++        return format!("自动 ({rest}");
++    }
++    if let Some(deg) = t.strip_suffix(" deg") {
++        return format!("{deg}°");
++    }
++    let zh = match t {
++        "off" => "关",
++        "on" => "开",
++        "boost" => "加速",
++        "auto" => "自动",
++        "default" => "默认",
++        "title" => "游戏当前值",
++        "borderless" => "无边框",
++        "windowed" => "窗口",
++        "native" => "原生 (DLAA)",
++        "ultra quality" => "极高画质",
++        "quality" => "质量",
++        "balanced" => "均衡",
++        "performance" => "性能",
++        "ultra performance" => "超高性能",
++        "full" => "完整",
++        "1 level down" => "降 1 级",
++        "2 levels down" => "降 2 级",
++        "linear" => "线性",
++        "quadratic" => "二次",
++        "launcher" => "跟随启动器",
++        "game" => "游戏默认",
++        "keys" => "键盘",
++        "xbox" => "Xbox",
++        "playstation" => "PlayStation",
++        "tap" => "轻点",
++        "holda" => "按住 A",
++        "click/hold" => "点按/按住",
++        "hold" => "按住",
++        "DLSS where the card has it, else FSR" => "有 DLSS 用 DLSS，否则 FSR",
++        "Game default" => "游戏默认",
++        "Game Default (TAAU)" => "游戏默认 (TAAU)",
++        _ => return t.to_owned(),
++    };
++    zh.to_owned()
++}
++
++/// Line-breaks `text` into lines no wider than `width` grid columns (wide
++/// characters two). CJK text breaks between any two characters; Latin
++/// words stay whole where they fit.
+ fn wrap(text: &str, width: usize) -> Vec<String> {
+-    let mut lines = vec![String::new()];
+-    for word in text.split_whitespace() {
++    let mut lines: Vec<String> = vec![String::new()];
++    let mut used = 0usize;
++    let mut word = String::new();
++    let mut word_w = 0usize;
++    let flush = |lines: &mut Vec<String>, used: &mut usize, word: &mut String, word_w: &mut usize| {
++        if word.is_empty() {
++            return;
++        }
+         let line = lines.last_mut().expect("one line at least");
+-        if !line.is_empty() && line.len() + 1 + word.len() > width {
+-            lines.push(word.to_owned());
++        if *used > 0 && *used + 1 + *word_w > width {
++            lines.push(word.clone());
++            *used = *word_w;
+         } else {
+-            if !line.is_empty() {
++            if *used > 0 {
+                 line.push(' ');
++                *used += 1;
+             }
+             line.push_str(word);
++            *used += *word_w;
++        }
++        word.clear();
++        *word_w = 0;
++    };
++    for c in text.chars() {
++        if c.is_whitespace() {
++            flush(&mut lines, &mut used, &mut word, &mut word_w);
++        } else if overlay::char_columns(c) > 1 {
++            flush(&mut lines, &mut used, &mut word, &mut word_w);
++            let w = 2;
++            if used + w > width && used > 0 {
++                lines.push(String::new());
++                used = 0;
++            }
++            lines.last_mut().expect("one line at least").push(c);
++            used += w;
++        } else {
++            word.push(c);
++            word_w += 1;
+         }
+     }
++    flush(&mut lines, &mut used, &mut word, &mut word_w);
+     lines
+ }
+ 
+@@ -795,16 +880,16 @@ fn rule() -> Row {
+ 
+ fn when_text(when: When) -> (&'static str, Tone) {
+     match when {
+-        When::Now => ("now", Tone::Now),
+-        When::Reset => ("now, resets", Tone::Now),
+-        When::Start(_) => ("next start", Tone::Later),
++        When::Now => ("立即", Tone::Now),
++        When::Reset => ("立即·重置", Tone::Now),
++        When::Start(_) => ("下次启动", Tone::Later),
+     }
+ }
+ 
+ fn title_bar(page: usize) -> Row {
+-    let mut title = vec![span(1, "Settings", Tone::Heading)];
++    let mut title = vec![span(1, "设置", Tone::Heading)];
+     // Reserve two bracket columns per tab and one space after each.
+-    let mut column = COLUMNS - PAGE_NAMES.iter().map(|name| name.len() as u16 + 3).sum::<u16>();
++    let mut column = COLUMNS - PAGE_NAMES.iter().map(|name| overlay::text_columns(name) as u16 + 3).sum::<u16>();
+     for (i, name) in PAGE_NAMES.iter().enumerate() {
+         let tone = if i == page { Tone::Value } else { Tone::Dim };
+         let text = if i == page {
+@@ -812,7 +897,7 @@ fn title_bar(page: usize) -> Row {
+         } else {
+             format!(" {name} ")
+         };
+-        let width = text.len() as u16 + 1;
++        let width = overlay::text_columns(&text) as u16 + 1;
+         title.push(span(column, text, tone));
+         column += width;
+     }
+@@ -827,89 +912,89 @@ const LIMITER_AT: u16 = 10;
+ /// the title on every page, so opening F10 says what to change.
+ fn limiter_row() -> Row {
+     let (text, tone) = advisor::limiter();
+-    row(Band::Plain, vec![span(1, "Limiter:", Tone::Dim), span(LIMITER_AT, text, tone)])
++    row(Band::Plain, vec![span(1, "限帧:", Tone::Dim), span(LIMITER_AT, text, tone)])
+ }
+ 
+ fn control_row_view(s: &State, r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
+     match r {
+         ControlRow::PadSetting(o) => {
+             let opt = &s.opts[o];
+-            (opt.def.label, opt.text(opt.wanted), when_text(opt.when(s.live)).0, opt.def.about)
++            (opt.def.label, value_zh(&opt.text(opt.wanted)), when_text(opt.when(s.live)).0, opt.def.about)
+         }
+         ControlRow::AimSensitivity => (
+-            "Aim sensitivity",
++            "瞄准灵敏度",
+             format!("{:.4}", mnk::aim_sensitivity()),
+-            "now",
+-            "1:1 native mouse sensitivity (rad/count). Hotkeys: [ / ] adjust live.",
++            "立即",
++            "1:1 原生鼠标灵敏度（弧度/计数）。热键 [ / ] 实时调节。",
+         ),
+         ControlRow::StickSensitivity => (
+-            "Mouse stick sensitivity",
++            "鼠标转摇杆灵敏度",
+             format!("{:.3}", mnk::stick_sensitivity()),
+-            "now",
+-            "Mouse-to-right-stick speed (used on weapon wheel and Alt RightStickMouse).",
++            "立即",
++            "鼠标模拟右摇杆的转速（武器轮盘与 Alt+RightStickMouse 时使用）。",
+         ),
+         ControlRow::InvertY => (
+-            "Invert Y",
+-            if mnk::invert_y() { "on" } else { "off" }.to_owned(),
+-            "now",
+-            "Invert vertical 1:1 mouse aiming.",
++            "反转 Y 轴",
++            if mnk::invert_y() { "开" } else { "关" }.to_owned(),
++            "立即",
++            "反转 1:1 鼠标垂直瞄准。",
+         ),
+         ControlRow::SprintMode => (
+-            "Sprint mode",
+-            mnk::sprint_mode().as_str().to_owned(),
+-            "now",
+-            "Optional Auto-Sprint mode: tap (auto-tap A), holda (hold A), click/hold (LS for Standard FPS).",
++            "冲刺模式",
++            value_zh(mnk::sprint_mode().as_str()),
++            "立即",
++            "可选自动冲刺：轻点（自动连点 A）、按住 A（holda）、点按/按住（Standard FPS 时按 LS）。",
+         ),
+         ControlRow::KeyboardDriving => (
+-            "Keyboard driving",
+-            if mnk::keyboard_driving_setting() { "on" } else { "off" }.to_owned(),
+-            "now",
+-            "W/S gas/brake or throttle, Shift/Ctrl lean or pitch, Space handbrake/boat jump, Q/E yaw, G gear. F5 toggles.",
++            "键盘驾驶",
++            if mnk::keyboard_driving_setting() { "开" } else { "关" }.to_owned(),
++            "立即",
++            "W/S 油门与刹车，Shift/Ctrl 倾斜，空格手刹或跳船，Q/E 偏航，G 换挡。F5 切换。",
+         ),
+         ControlRow::VehicleAutoCenter => (
+-            "Vehicle auto-center",
++            "载具自动回正",
+             match mnk::vehicle_auto_center_mode() {
+-                AutoCenterMode::Off => "off",
+-                AutoCenterMode::Auto => "auto (1.5s)",
+-                AutoCenterMode::On => "on",
++                AutoCenterMode::Off => "关",
++                AutoCenterMode::Auto => "自动 (1.5s)",
++                AutoCenterMode::On => "开",
+             }
+             .to_owned(),
+-            if crate::vehicle::auto_center_hook_active() { "now" } else { "next start" },
+-            "Vehicle follow camera: auto (1.5s mouse hold), off (never), or on (stock). F8 cycles live.",
++            if crate::vehicle::auto_center_hook_active() { "立即" } else { "下次启动" },
++            "载具跟随视角：自动（鼠标静止 1.5 秒后回正）、关（不回正）或开（原版）。F8 实时切换。",
+         ),
+         ControlRow::NativeActions => (
+-            "Native PC actions",
+-            if mnk::native_actions_enabled() { "on" } else { "off" }.to_owned(),
+-            "now",
+-            "Direct PC native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
++            "原生 PC 操作",
++            if mnk::native_actions_enabled() { "开" } else { "关" }.to_owned(),
++            "立即",
++            "直接使用 PC 原生操作：滚轮切武器、H 车灯、G 快速投掷、X 靠肩、Ctrl 扑倒、右键车载瞄准。",
+         ),
+         ControlRow::WheelWeaponSwitch => (
+-            "Wheel weapon switch",
+-            if mnk::wheel_weapon_switch_enabled() { "on" } else { "off" }.to_owned(),
+-            "now",
+-            "Scroll wheel cycles weapons on foot and items inside Weapon Wheel (Map zoom and Menus unaffected).",
++            "滚轮切换武器",
++            if mnk::wheel_weapon_switch_enabled() { "开" } else { "关" }.to_owned(),
++            "立即",
++            "步行时滚轮切换武器，武器轮盘内切换物品（地图缩放与菜单不受影响）。",
+         ),
+         ControlRow::AutoPadLayout => (
+-            "Automatic controller layout",
+-            if mnk::auto_pad_layout_enabled() { "on" } else { "off" }.to_owned(),
+-            "now",
+-            "Adapt on-foot keys to the controller layout. Turn off to send the buttons you mapped.",
++            "自动适配手柄布局",
++            if mnk::auto_pad_layout_enabled() { "开" } else { "关" }.to_owned(),
++            "立即",
++            "按手柄布局调整步行按键。关闭后发送你自行映射的按键。",
+         ),
+         ControlRow::PromptStyle => (
+-            "Button prompts",
+-            mnk::prompt_mode().as_str().to_owned(),
+-            "next start",
+-            "On-screen icon style: auto (PC key caps with bindings.ini), keys, xbox, or playstation.",
++            "按键提示",
++            value_zh(mnk::prompt_mode().as_str()),
++            "下次启动",
++            "屏幕图标风格：自动（PC 键帽并读取 bindings.ini）、键盘、Xbox 或 PlayStation。",
+         ),
+         ControlRow::Bind(i) => {
+             let m = mnk::CONTROLS[i];
+-            (m.label, mnk::format_binding(m.key), "rebind", m.about)
++            (m.label, mnk::format_binding(m.key), "改键", m.about)
+         }
+         ControlRow::ResetDefaults => (
+-            "Reset Mouse & Keyboard",
+-            "press Enter".to_owned(),
+-            "now",
+-            "Restore all default Mouse & Keyboard settings and bindings in bindings.ini.",
++            "重置键鼠设置",
++            "按回车".to_owned(),
++            "立即",
++            "恢复 bindings.ini 中所有默认鼠标键盘设置与按键绑定。",
+         ),
+     }
+ }
+@@ -924,7 +1009,7 @@ fn show_controls(s: &State) {
+     rows.push(row(
+         Band::Plain,
+         vec![
+-            span(1, "Controller and Mouse & Keyboard (use Classic for mouse input).", Tone::Dim),
++            span(1, "手柄与鼠标键盘（鼠标输入请用 Classic 方案）。", Tone::Dim),
+             span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
+         ],
+     ));
+@@ -939,18 +1024,18 @@ fn show_controls(s: &State) {
+         let (label, value, when, _) = control_row_view(s, item);
+         let label_tone = if selected { Tone::Heading } else { Tone::Text };
+         let when_tone = match when {
+-            "next start" => Tone::Later,
+-            "rebind" => Tone::Dim,
++            "下次启动" => Tone::Later,
++            "改键" => Tone::Dim,
+             _ => Tone::Now,
+         };
+         let mut spans = vec![span(LABEL_AT, label, label_tone)];
+         if selected && s.menu.rebind.is_some() {
+-            spans.push(span(VALUE_AT, "[ Press key... ]", Tone::Later));
+-            spans.push(span(WHEN_AT, "listening", Tone::Later));
++            spans.push(span(VALUE_AT, "[ 请按一个键… ]", Tone::Later));
++            spans.push(span(WHEN_AT, "等待输入", Tone::Later));
+         } else if let Some(e) = s.menu.edit.filter(|_| selected) {
+             let value = match item {
+-                ControlRow::PadSetting(o) => s.opts[o].text(pick(e)),
+-                _ => control_choice_text(item, e),
++                ControlRow::PadSetting(o) => value_zh(&s.opts[o].text(pick(e))),
++                _ => value_zh(&control_choice_text(item, e)),
+             };
+             spans.push(span(VALUE_AT, format!("< {value} >"), Tone::Value));
+             spans.push(span(WHEN_AT, when, when_tone));
+@@ -974,13 +1059,13 @@ fn show_controls(s: &State) {
+         _ => None,
+     };
+     let effect_text = if pad.is_some() {
+-        "Saved to settings.ini. Applies during gameplay. Menus always use the original stick response.".to_owned()
++        "保存到 settings.ini，游戏中生效。菜单始终使用原始摇杆响应。".to_owned()
+     } else if s.menu.rebind.is_some() {
+-        "Press any keyboard key or Mouse1..Mouse5 to bind. Esc cancels; Delete clears.".to_owned()
++        "按任意键盘键或 Mouse1..Mouse5 绑定。Esc 取消；Delete 清除。".to_owned()
+     } else if let Some(ControlRow::Bind(i)) = list.get(at).copied() {
+-        format!("Default: {}. Applies immediately and saves to bindings.ini.", mnk::CONTROLS[i].default_text)
++        format!("默认：{}。立即生效并保存到 bindings.ini。", mnk::CONTROLS[i].default_text)
+     } else {
+-        "Applies immediately and saves to bindings.ini. Hotkeys: F5 on-foot, F6 cursor, F8 auto-center, [/] sens.".to_owned()
++        "立即生效并保存到 bindings.ini。热键：F5 步行、F6 光标、F8 自动回正、[/] 灵敏度。".to_owned()
+     };
+     let mut effect = wrap(&effect_text, (COLUMNS - 2) as usize);
+     effect.resize(EFFECT_ROWS, String::new());
+@@ -996,20 +1081,24 @@ fn show_controls(s: &State) {
+             return super::ours_status(o.def);
+         }
+         match mnk::bindings_path() {
+-            Some(p) => format!("File: {}", p.display()),
+-            None => "Inactive: Mouse & Keyboard disabled (LARP_MNK=0, Enabled=0, or invalid bindings.ini).".to_owned(),
++            Some(p) => format!("文件：{}", p.display()),
++            None => "未启用：鼠标键盘被禁用（LARP_MNK=0、Enabled=0 或 bindings.ini 无效）。".to_owned(),
+         }
+     });
+     let max_status = (COLUMNS - 2) as usize;
+-    let status = if status.chars().count() > max_status {
+-        let tail: String = status
+-            .chars()
+-            .rev()
+-            .take(max_status - 3)
+-            .collect::<Vec<_>>()
+-            .into_iter()
+-            .rev()
+-            .collect();
++    let status = if overlay::text_columns(&status) as usize > max_status {
++        // Keep the tail that fits, by grid columns: wide characters cost two.
++        let mut room = max_status - 3;
++        let mut tail: Vec<char> = Vec::new();
++        for c in status.chars().rev() {
++            let w = overlay::char_columns(c) as usize;
++            if w > room {
++                break;
++            }
++            room -= w;
++            tail.push(c);
++        }
++        let tail: String = tail.into_iter().rev().collect();
+         format!("...{tail}")
+     } else {
+         status
+@@ -1017,11 +1106,11 @@ fn show_controls(s: &State) {
+     rows.push(row(Band::Plain, vec![span(1, status, Tone::Later)]));
+     rows.push(rule());
+     let hints = if s.menu.rebind.is_some() {
+-        "Press key or Mouse1-5   Esc cancel   Delete clear"
++        "按 键 或 Mouse1-5   Esc 取消   Delete 清除"
+     } else if s.menu.edit.is_some() {
+-        "Left/Right choose   A/Enter set   B/Esc cancel"
++        "左/右 选择   A/回车 确认   B/Esc 取消"
+     } else {
+-        "Up/Down move  Left/Right tab  Enter edit/rebind  Esc close  F10 hide"
++        "上/下 移动  左/右 切页  回车 编辑/改键  Esc 关闭  F10 隐藏"
+     };
+     rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
+     overlay::show(Panel { columns: COLUMNS, rows });
+@@ -1043,9 +1132,9 @@ fn show(s: &mut State) {
+     rows.push(title_bar(page));
+     rows.push(limiter_row());
+     let about_page = match page {
+-        PICTURE_PAGE => "Display, performance, upscaling, and world density.",
+-        HDR_FX_PAGE => "HDR, camera, screen effects, and overlay options.",
+-        UNTESTED_PAGE => "Read by the title; their effect on this host is not known.",
++        PICTURE_PAGE => "显示、性能、超分与世界密度。",
++        HDR_FX_PAGE => "HDR、视角、屏幕特效与覆盖层选项。",
++        UNTESTED_PAGE => "游戏会读取；在本机上的效果未知。",
+         _ => unreachable!("Controls has its own panel"),
+     };
+     rows.push(row(
+@@ -1076,19 +1165,19 @@ fn show(s: &mut State) {
+         match (&opt.env, s.menu.edit.filter(|_| selected)) {
+             (Some((text, _)), _) => {
+                 spans.push(span(VALUE_AT, text.clone(), Tone::Fixed));
+-                spans.push(span(WHEN_AT, "environment", Tone::Fixed));
++                spans.push(span(WHEN_AT, "环境变量", Tone::Fixed));
+             }
+             (None, Some(e)) => {
+                 spans.push(span(
+                     VALUE_AT,
+-                    format!("< {} >", opt.text(pick(e))),
++                    format!("< {} >", value_zh(&opt.text(pick(e)))),
+                     Tone::Value,
+                 ));
+                 let (w, t) = when_text(opt.when(s.live));
+                 spans.push(span(WHEN_AT, w, t));
+             }
+             (None, None) => {
+-                spans.push(span(VALUE_AT, opt.text(opt.wanted), Tone::Value));
++                spans.push(span(VALUE_AT, value_zh(&opt.text(opt.wanted)), Tone::Value));
+                 let (w, t) = when_text(opt.when(s.live));
+                 spans.push(span(WHEN_AT, w, t));
+             }
+@@ -1112,7 +1201,7 @@ fn show(s: &mut State) {
+     let (effect, effect_tone, state_line) = match selected {
+         Some(o) => match (&o.env, o.def.env) {
+             (Some((text, _)), Some(var)) => (
+-                format!("Fixed by {var}={text} in the environment; the file's value is not used."),
++                format!("由环境变量 {var}={text} 固定；不使用文件中的值。"),
+                 Tone::Fixed,
+                 if o.def.target == Target::UpscalerScale {
+                     super::ours_status(o.def)
+@@ -1128,7 +1217,7 @@ fn show(s: &mut State) {
+                     Tone::Later
+                 };
+                 let running = if o.wanted != o.running && !matches!(when, When::Now | When::Reset) {
+-                    format!("This run: {}.", o.text(o.running))
++                    format!("本次运行：{}。", value_zh(&o.text(o.running)))
+                 } else {
+                     super::ours_status(o.def)
+                 };
+@@ -1150,18 +1239,18 @@ fn show(s: &mut State) {
+             Band::Plain,
+             vec![span(
+                 1,
+-                "No hooks for this build: the title's settings are not changed.",
++                "此游戏版本没有可用钩子：不会修改游戏设置。",
+                 Tone::Fixed,
+             )],
+         );
+     }
+     rows.push(rule());
+     let hints = if s.menu.edit.is_some() && selected.is_some_and(|o| o.def.target == Target::FirstPersonFov) {
+-        "Left/Right adjust   Down reset   A/Enter save   B/Esc cancel"
++        "左/右 调整   下 重置   A/回车 保存   B/Esc 取消"
+     } else if s.menu.edit.is_some() {
+-        "Left/Right choose   A/Enter set   B/Esc cancel"
++        "左/右 选择   A/回车 确认   B/Esc 取消"
+     } else {
+-        "Up/Down move   Left/Right page   A/Enter change   B/Esc close   F10 hide"
++        "上/下 移动  左/右 切页  A/回车 修改  B/Esc 关闭  F10 隐藏"
+     };
+     rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
+     overlay::show(Panel {
+diff --git a/crates/larp-hle/src/settings/menu/fov.rs b/crates/larp-hle/src/settings/menu/fov.rs
+index 09d08d5..fd916b8 100644
+--- a/crates/larp-hle/src/settings/menu/fov.rs
++++ b/crates/larp-hle/src/settings/menu/fov.rs
+@@ -13,7 +13,7 @@ use crate::settings::{Opt, RUN_OUTPUT, ours};
+ 
+ const START: u16 = VALUE_AT;
+ const END: u16 = WHEN_AT - 3;
+-const RESET: &str = "[Reset]";
++const RESET: &str = "[重置]";
+ 
+ pub(super) fn row(opt: &Opt, selected: bool, edit: Option<usize>) -> Row {
+     let value = edit.map_or(opt.wanted, pick);
+@@ -32,7 +32,7 @@ pub(super) fn row(opt: &Opt, selected: bool, edit: Option<usize>) -> Row {
+                 opt.def.label,
+                 if selected { Tone::Heading } else { Tone::Text },
+             ),
+-            span(21, opt.text(value), Tone::Value),
++            span(21, super::value_zh(&opt.text(value)), Tone::Value),
+             span(
+                 WHEN_AT,
+                 RESET,
+@@ -42,7 +42,7 @@ pub(super) fn row(opt: &Opt, selected: bool, edit: Option<usize>) -> Row {
+                     Tone::Dim
+                 },
+             ),
+-            span(WHEN_AT + 10, "now", Tone::Now),
++            span(WHEN_AT + 10, "立即", Tone::Now),
+         ],
+     }
+ }
