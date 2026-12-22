@@ -2,12 +2,13 @@
 # 从官方源码 + 本仓库补丁重建 VODKA 覆盖层汉化版 vodka.exe（Windows x64）
 #
 # 用法：
+#   bash build.sh 0.9.0 [源码目录]
 #   bash build.sh 0.8.1 [源码目录]
 #   bash build.sh 0.7.7 [源码目录]
 #
 # 源码目录默认 .build/vodka-<版本>（已被 .gitignore 忽略）：
 #   不存在则自动 git clone 对应 tag，并 git apply --binary 补丁；
-#   已存在且是打过补丁的源码树，则直接增量编译（保留 target/，约 5 分钟）。
+#   已存在且是打过补丁的源码树，则直接增量编译（保留 target/，约 5–7 分钟）。
 #
 # 环境变量（均可选）：
 #   VODKA_MIRROR         克隆 GitHub 时使用的前缀，如 https://gh-proxy.com/ （默认直连，直连失败自动改用 gh-proxy）
@@ -20,8 +21,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 VER="${1:-}"
-if [ "$VER" != "0.8.1" ] && [ "$VER" != "0.7.7" ]; then
-  echo "用法：bash build.sh <0.8.1|0.7.7> [源码目录]" >&2
+if [ "$VER" != "0.9.0" ] && [ "$VER" != "0.8.1" ] && [ "$VER" != "0.7.7" ]; then
+  echo "用法：bash build.sh <0.9.0|0.8.1|0.7.7> [源码目录]" >&2
   exit 2
 fi
 

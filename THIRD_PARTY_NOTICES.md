@@ -5,11 +5,11 @@ This project is a community Simplified Chinese localization (derivative work) of
 ## VODKA
 
 - Source: [skuza-oss/vodka](https://github.com/skuza-oss/vodka) (GPL-3.0-or-later)
-- Patches under `v0.8.1/` and `v0.7.7/` apply to the corresponding upstream tags; upstream copyright belongs to skuza and VODKA contributors.
+- Patches under `v0.9.0/`, `v0.8.1/` and `v0.7.7/` apply to the corresponding upstream tags; upstream copyright belongs to skuza and VODKA contributors.
 
 ## Fonts
 
-- **Noto Sans SC** subset (`NotoSansSC.ttf`, embedded in the v0.8.x patch and binary): SIL Open Font License 1.1, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc).
+- **Noto Sans SC** subset (`NotoSansSC.ttf`, embedded in the v0.8.x / v0.9.x patches and binaries): SIL Open Font License 1.1, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc).
 - **Archivo** (`web/fonts/` in the upstream project): SIL Open Font License 1.1, from the upstream repository.
 - The v0.7.7 bitmap font (`cjk16.bin`) is generated from the system SimSun font at build time and is not distributed as a font file.
 

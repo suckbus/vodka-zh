@@ -4,7 +4,7 @@
 
 | 脚本 | 用于 | 依赖 | 用法 |
 |---|---|---|---|
-| `mk_cjk_font.py` | v0.8.x（`larp-overlay`，Noto Sans SC 矢量字体） | `pip install fonttools` | `python tools/mk_cjk_font.py .build/vodka-0.8.1 "NotoSansSC[wght].ttf"` |
+| `mk_cjk_font.py` | v0.8.x / v0.9.x（`larp-overlay`，Noto Sans SC 矢量字体） | `pip install fonttools` | `python tools/mk_cjk_font.py .build/vodka-0.9.0 "NotoSansSC[wght].ttf"` |
 | `gen_cjk_font.py` | v0.7.7（`overlay/font.rs`，16×16 点阵） | `pip install pillow` + 系统宋体 `simsun.ttc` | `python tools/gen_cjk_font.py .build/vodka-0.7.7` |
 
 - `NotoSansSC[wght].ttf` 取自 Google Fonts / [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc)（SIL OFL 1.1）。
