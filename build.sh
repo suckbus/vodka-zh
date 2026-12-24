@@ -2,6 +2,7 @@
 # 从官方源码 + 本仓库补丁重建 VODKA 覆盖层汉化版 vodka.exe（Windows x64）
 #
 # 用法：
+#   bash build.sh 0.9.2 [源码目录]
 #   bash build.sh 0.9.1 [源码目录]
 #   bash build.sh 0.9.0 [源码目录]
 #   bash build.sh 0.8.1 [源码目录]
@@ -13,7 +14,7 @@
 #
 # 环境变量（均可选）：
 #   VODKA_MIRROR         克隆 GitHub 时使用的前缀，如 https://gh-proxy.com/ （仅对 GitHub 上游生效）
-#   VODKA_UPSTREAM_URL   覆盖上游仓库地址（默认 0.9.1 用 https://git.vodka.build/skuza/vodka.git，其余用 GitHub 镜像）
+#   VODKA_UPSTREAM_URL   覆盖上游仓库地址（默认 0.9.2 / 0.9.1 用 https://git.gtahub.st/skuza/vodka.git，其余用 GitHub 镜像）
 #   VODKA_RUST_TOOLCHAIN 覆盖 rust-toolchain.toml 锁定的版本，如 stable
 #   RUSTFLAGS            默认 "-C target-cpu=x86-64-v3"，可覆盖为 "-C target-cpu=native" 等
 #   DXC                  dxc.exe 路径；未设置时自动在 Windows Kits\10\bin 下查找
@@ -23,8 +24,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 VER="${1:-}"
-if [ "$VER" != "0.9.1" ] && [ "$VER" != "0.9.0" ] && [ "$VER" != "0.8.1" ] && [ "$VER" != "0.7.7" ]; then
-  echo "用法：bash build.sh <0.9.1|0.9.0|0.8.1|0.7.7> [源码目录]" >&2
+if [ "$VER" != "0.9.2" ] && [ "$VER" != "0.9.1" ] && [ "$VER" != "0.9.0" ] && [ "$VER" != "0.8.1" ] && [ "$VER" != "0.7.7" ]; then
+  echo "用法：bash build.sh <0.9.2|0.9.1|0.9.0|0.8.1|0.7.7> [源码目录]" >&2
   exit 2
 fi
 
@@ -34,8 +35,8 @@ PATCH="$ROOT/v$VER/vodka-zh-$VER.patch"
 REPO="${2:-$ROOT/.build/vodka-$VER}"
 if [ -n "${VODKA_UPSTREAM_URL:-}" ]; then
   UPSTREAM="$VODKA_UPSTREAM_URL"
-elif [ "$VER" = "0.9.1" ]; then
-  UPSTREAM="https://git.vodka.build/skuza/vodka.git"
+elif [ "$VER" = "0.9.2" ] || [ "$VER" = "0.9.1" ]; then
+  UPSTREAM="https://git.gtahub.st/skuza/vodka.git"
 else
   UPSTREAM="https://github.com/skuza-oss/vodka.git"
 fi
@@ -74,10 +75,12 @@ if [ -n "${VODKA_RUST_TOOLCHAIN:-}" ]; then
   export RUSTUP_TOOLCHAIN="$VODKA_RUST_TOOLCHAIN"
 fi
 export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=x86-64-v3}"
-# 0.9.1 启动器严格校验 12位hex-14位时间戳 构建标记（不匹配会弹 custom/dev 警告并禁用 DXR 驱动设置修复）。
-# 默认嵌入官方 v0.9.1 构建标记使启动器识别为同一构建；需要自定义标记时可显式传入 VODKA_BUILD_ID 覆盖。
+# 0.9.x 启动器严格校验 12位hex-14位时间戳 构建标记（不匹配会弹 custom/dev 警告并禁用 DXR 驱动设置修复）。
+# 默认嵌入对应官方发布版构建标记使启动器识别为同一构建；需要自定义标记时可显式传入 VODKA_BUILD_ID 覆盖。
 if [ -z "${VODKA_BUILD_ID:-}" ]; then
-  if [ "$VER" = "0.9.1" ]; then
+  if [ "$VER" = "0.9.2" ]; then
+    export VODKA_BUILD_ID="91e3fde53d93-20261223170129"
+  elif [ "$VER" = "0.9.1" ]; then
     export VODKA_BUILD_ID="b97d1a94dc5a-20261223022120"
   else
     export VODKA_BUILD_ID="zh-$VER-$(date +%Y%m%d%H%M%S)"
