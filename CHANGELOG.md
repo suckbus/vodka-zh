@@ -2,7 +2,7 @@
 
 ## 文档与署名调整（2026-12-27）
 
-- README 作者 B 站行统一为纯链接写法：`> 作者 B 站： https://space.bilibili.com/192426856`。
+- README 作者 B 站行统一为 Markdown 链接写法：`> 作者 B 站：[DDBirds](https://space.bilibili.com/192426856)`。
 - README「许可与致谢」与 `THIRD_PARTY_NOTICES.md` 增加对 VODKA 作者 skuza 及项目贡献者的致谢。
 
 ## 0.9.2-zh.1 — 2026-12-24
