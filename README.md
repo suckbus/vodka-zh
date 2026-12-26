@@ -4,7 +4,7 @@
 
 > **非官方汉化。** 与 VODKA 作者 skuza 及上游项目无关，不是官方发行版，也不包含任何游戏文件。问题请提到本仓库的 Issues，不要去上游反馈。
 
-> 作者 B 站：[DDBirds](https://space.bilibili.com/192426856)
+> 作者 B 站： https://space.bilibili.com/192426856
 
 ## 版本对照
 
@@ -135,6 +135,7 @@ vodka-zh/
 
 ## 许可与致谢
 
+- **致谢**：感谢 VODKA 作者 skuza 及 VODKA 项目贡献者开源的覆盖层与工具链。
 - 本汉化补丁为 VODKA 的衍生作品，随上游采用 **GPL-3.0-or-later**，见 [LICENSE](LICENSE)；上游版权归 skuza 及 VODKA 项目贡献者所有。
 - 其他第三方组件与完整声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 中文字体：v0.8.x / v0.9.x 内嵌 **Noto Sans SC** 子集（SIL Open Font License 1.1，来自 [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc)）；v0.7.7 点阵由系统宋体渲染生成，不随仓库分发字体文件。

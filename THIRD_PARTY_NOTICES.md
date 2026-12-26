@@ -16,3 +16,7 @@ This project is a community Simplified Chinese localization (derivative work) of
 ## Build tools
 
 `build.sh` uses Git, Rust / Cargo, MSVC Build Tools and Windows SDK (`dxc.exe`); these are not distributed with this repository. Python scripts under `tools/` optionally use `fonttools` or `Pillow`, as noted in `tools/README.md`.
+
+## 致谢 / Acknowledgements
+
+感谢 VODKA 作者 skuza 及 VODKA 项目贡献者。Thanks to skuza and the VODKA project contributors for the upstream overlay and source.
