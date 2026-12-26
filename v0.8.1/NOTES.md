@@ -109,14 +109,14 @@ v0.8.0 把游戏内覆盖层整体重写为独立 crate **`larp-overlay`**（Arc
 ## 复现 / 后续维护
 
 - 补丁：`v0.8.1/vodka-zh-0.8.1.patch`（41 个文件，936 增 / 986 删，含 `NotoSansSC.ttf` 二进制；`git apply --binary`）。
-- 一键构建（在仓库根目录执行；首次自动克隆 `v0.8.1` tag 并套补丁，之后增量编译）：
+- 一键构建（在仓库根目录执行；需自备 `v0.8.1` 源码目录，传入目录后首次自动套补丁，之后增量编译）：
 
   ```bash
-  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.8.1
+  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.8.1 /path/to/vodka-0.8.1
   # 已经有一份打好补丁的源码树时，直接指定目录：
   VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.8.1 /path/to/vodka-zh-081
   ```
 
   构建脚本环境变量：`RUSTFLAGS`（默认 `-C target-cpu=x86-64-v3`）、`DXC`（默认自动找 Windows Kits 10 下最新 `dxc.exe`）、
-  `VODKA_MIRROR`（克隆时的 GitHub 代理前缀，默认直连，失败自动改用 `https://gh-proxy.com/`）。
+  `VODKA_UPSTREAM_URL`（自备可用的源码仓库地址，需自动克隆时使用）。
 - 字库工具：`tools/mk_cjk_font.py <源码目录> <NotoSansSC[wght].ttf>`（`wght=500` 静态实例 → 扫描 `crates/*/src` + `apps/larp/src` 中的非 ASCII 字符 → 输出 `crates/larp-overlay/assets/NotoSansSC.ttf`）。新增中文文案后重跑一次即可补字。

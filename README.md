@@ -1,8 +1,10 @@
 # VODKA 覆盖层汉化（F9 / F10 / 通知）
 
-给 [VODKA](https://git.gtahub.st/skuza/vodka) 游戏内覆盖层（F9 性能面板、F10 设置菜单、顶部通知/限帧条/着色器进度）做的简体中文汉化补丁 + 预编译 `vodka.exe`。
+给 VODKA 游戏内覆盖层（F9 性能面板、F10 设置菜单、顶部通知/限帧条/着色器进度）做的简体中文汉化补丁 + 预编译 `vodka.exe`。
 
 > **非官方汉化。** 与 VODKA 作者 skuza 及上游项目无关，不是官方发行版，也不包含任何游戏文件。问题请提到本仓库的 Issues，不要去上游反馈。
+
+> 作者 B 站：[DDBirds](https://space.bilibili.com/192426856)
 
 ## 版本对照
 
@@ -16,17 +18,19 @@
 
 各版本补丁分别针对上游对应的 tag 源码树。当前最新为 **v0.9.2**（相对 0.9.1 新增「手柄」「DualSense」分页、键盘油门渐进、DLSS/光线重建独立预设等），当前 Release 提供 v0.9.2 的汉化 `vodka.exe`。**0.9.x 的 `shader-replace\` 使用 9 位图块布局，与 0.8.x 的 8 位图块不兼容**，升级时请整套使用对应 0.9.x 官方文件，只替换 `vodka.exe`（不要把 0.9.2 汉化 exe 混进 0.9.1 安装目录）。
 
-> 注意：GitHub 上的 `skuza-oss/vodka` 镜像已于 2026-12-22 被 DMCA 封禁；上游 Forgejo 仓库在 0.9.2 期间从 `git.vodka.build` 迁至 **[git.gtahub.st/skuza/vodka](https://git.gtahub.st/skuza/vodka)**（旧 `git.vodka.build` 已 302 跳转主页，git 克隆地址失效）。`build.sh` 对 `0.9.2` 和 `0.9.1` 默认从新地址 `https://git.gtahub.st/skuza/vodka.git` 克隆（新仓库保留 `v0.9.0`、`v0.9.1`、`v0.9.2` 等 tag）。
+## 预览
 
-## 预览（v0.9.2）
+| F9 性能面板 | F10 设置菜单（默认页） |
+|---|---|
+| ![F9 完整面板](v0.9.2/preview/F9-完整面板.png) | ![F10 画面](v0.9.2/preview/F10-画面.png) |
 
-| F10 手柄（0.9.2 新增） | F10 DualSense（0.9.2 新增） |
+### v0.9.2 新增
+
+| F10 手柄 | F10 DualSense |
 |---|---|
 | ![F10 手柄](v0.9.2/preview/F10-手柄.png) | ![F10 DualSense](v0.9.2/preview/F10-DualSense.png) |
-| F10 跟随扳机与灯条默认值 | F10 手柄改键中提示 |
-| ![F10 DualSense 跟随扳机](v0.9.2/preview/F10-DualSense-跟随扳机.png) | ![F10 手柄改键中](v0.9.2/preview/F10-手柄-改键中.png) |
 
-其余样张（F10 画面 / 显示 / 操控 / 按键绑定 / 高级 / 平滑帧间隔 / 神经渲染 / 帧生成阻塞提示、F9 完整面板、通知-显存告警 / 限帧条 / 着色器进度）共 16 张见 [`v0.9.2/preview/`](v0.9.2/preview/)。
+其余样张（F10 显示 / 操控 / 按键绑定 / 高级 / 平滑帧间隔 / 神经渲染 / 帧生成阻塞提示 / 手柄改键中 / DualSense 跟随扳机、通知-显存告警 / 限帧条 / 着色器进度）共 16 张见 [`v0.9.2/preview/`](v0.9.2/preview/)。
 
 ## 安装（替换 `vodka.exe`）
 
@@ -34,7 +38,7 @@
 
 1. 用官方 `vodka-win64.zip` / 安装器装好对应版本的 VODKA。**必须整套使用同版本（0.9.2）的 `vodka-launcher.exe` 与 `shader-replace\`（升级时请完整覆盖，保留 `settings.ini` / `bindings.ini` 与缓存即可）。**
 2. 备份 VODKA 目录下的 `vodka.exe` → `vodka.exe.orig`。
-3. 用本仓库 Release 里的汉化版 `vodka.exe` 覆盖 `vodka.exe`。其它文件（launcher、`shader-replace\`、缓存、`settings.ini`/`bindings.ini`）都不需要动。
+3. 从本仓库 Release 下载附件 `vodka.exe`（文件名已改好，无需重命名），拖进 VODKA 目录覆盖原 `vodka.exe`。其它文件（launcher、`shader-replace\`、缓存、`settings.ini`/`bindings.ini`）都不需要动。
 4. 进游戏按 F9 / F10 检查；要回滚就把 `vodka.exe.orig` 改回 `vodka.exe`。
 
 汉化版是自编译的（未用官方 PGO，体积比官方 0.9.2 exe 小约 3.41 MiB），并已内嵌官方构建标记 `91e3fde53d93-20261223170129`（不会触发启动器 custom/dev 警告，DXR 设置修复可用），`LARP_*` 环境变量、命令行、配置文件与官方完全兼容。
@@ -51,12 +55,17 @@
 
 依赖：Git、Rust（rustup）、VS 2022 Build Tools（C++ x64）、Windows SDK（含 `dxc.exe`）；仅在 Windows x64 上构建。
 
-```bash
-# 首次会克隆上游仓库对应 tag 到 .build/vodka-<版本> 并套用补丁，然后 cargo build --release --locked
-bash build.sh 0.9.2
+上游仓库已不可访问，`build.sh` 不会自动下载源码，需要自备对应版本（tag）的 VODKA 源码目录：
 
-# 已经有打好补丁的源码树（保留 target/ 增量缓存，二次约 5–7 分钟）
+```bash
+# 传入已准备好的对应 tag 源码目录（如 vodka-0.9.2），首次会自动套用补丁并编译
+bash build.sh 0.9.2 /path/to/vodka-0.9.2
+
+# 源码目录已经打好补丁时直接增量编译（保留 target/ 缓存，二次约 5–7 分钟）
 bash build.sh 0.9.2 /path/to/vodka-zh-092
+
+# 如自备了可用的源码仓库地址，也可设置 VODKA_UPSTREAM_URL 让脚本克隆对应 tag
+VODKA_UPSTREAM_URL="<VODKA 源码仓库地址>" bash build.sh 0.9.2
 ```
 
 产物：`<源码目录>/target/x86_64-pc-windows-msvc/release/vodka.exe`，脚本会打印大小与 SHA-256。
@@ -64,16 +73,16 @@ bash build.sh 0.9.2 /path/to/vodka-zh-092
 | 环境变量 | 说明 |
 |---|---|
 | `VODKA_RUST_TOOLCHAIN` | 覆盖仓库 `rust-toolchain.toml` 锁定的 Rust 版本（如 `stable`）；不设则用锁定的 1.98.1 |
-| `VODKA_UPSTREAM_URL` | 覆盖克隆的上游仓库地址（默认 0.9.2 与 0.9.1 用 `https://git.gtahub.st/skuza/vodka.git`，0.9.0 及更早沿用 `https://github.com/skuza-oss/vodka.git`） |
+| `VODKA_UPSTREAM_URL` | 自备可用的 VODKA 源码仓库地址；仅在源码目录不存在且设置了本变量时才会执行克隆 |
 | `VODKA_BUILD_ID` | 嵌入 exe 的构建标记；0.9.2 默认 `91e3fde53d93-20261223170129`、0.9.1 默认 `b97d1a94dc5a-20261223022120`（均为官方标记）。手动 `cargo build` 不设会写 `dev`，导致启动器报 custom/dev 警告 |
 | `RUSTFLAGS` | 默认 `-C target-cpu=x86-64-v3`（AVX2 及以上）；可改成 `-C target-cpu=native` 或留空 |
 | `DXC` | `dxc.exe` 路径；默认自动查找 `Windows Kits\10\bin\10.*\x64\dxc.exe` |
-| `VODKA_MIRROR` | 克隆 GitHub 时的前缀（如 `https://gh-proxy.com/`）；默认直连，直连失败会自动改用 gh-proxy 重试 |
 
-手动方式（不用脚本）：
+手动方式（不用脚本，需自备 v0.9.2 源码目录）：
 
 ```bash
-git clone --depth 1 --branch v0.9.2 https://git.gtahub.st/skuza/vodka.git vodka-0.9.2
+# 已有源码目录可跳过这行；需要重新获取时使用自备可用的源码仓库地址
+git clone --depth 1 --branch v0.9.2 <VODKA 源码仓库地址> vodka-0.9.2
 cd vodka-0.9.2
 git apply --binary ../v0.9.2/vodka-zh-0.9.2.patch
 VODKA_BUILD_ID="91e3fde53d93-20261223170129" cargo build --release --locked -p larp --target x86_64-pc-windows-msvc
@@ -83,7 +92,7 @@ VODKA_BUILD_ID="91e3fde53d93-20261223170129" cargo build --release --locked -p l
 
 ```bash
 pip install fonttools
-python tools/mk_cjk_font.py .build/vodka-0.9.1 "NotoSansSC[wght].ttf"   # v0.8.x / v0.9.x
+python tools/mk_cjk_font.py .build/vodka-0.9.2 "NotoSansSC[wght].ttf"   # v0.8.x / v0.9.x
 python tools/gen_cjk_font.py .build/vodka-0.7.7                          # v0.7.7（需 simsun.ttc + pillow）
 ```
 
@@ -119,14 +128,14 @@ vodka-zh/
 
 ## 发布 Release 时的清单
 
-- 附件：`vodka.exe`（建议命名 `vodka-v0.9.2-zh.exe`，并在说明里写上表 SHA-256）。
-- 在 Release 说明里贴出对应源码：上游 tag `vX.Y.Z` + 本仓库对应补丁 + `build.sh`（即本仓库该 tag 的源码树），满足 GPL-3.0 对二进制发布“提供对应源码”的要求。
+- 附件：统一命名为 `vodka.exe`（Release 标题/tag 标明版本，说明里写上表 SHA-256）。
+- 在 Release 说明里写明对应源码构成：上游 tag `vX.Y.Z` 源码 + 本仓库对应补丁 + `build.sh`，满足 GPL-3.0 对二进制发布“提供对应源码”的要求。
 - `NOTES.md` 里的表格已包含官方包、官方 exe、汉化版 exe 的大小与 SHA-256，可直接引用。
-- **给 VodkaRuntimeHelper 自动识别用**：tag 用 `v0.9.2-zh.1` 这类含版本号的形式，附件为 `.exe`（例如 `vodka-v0.9.2-zh.exe`），并且是已发布（非 draft）的 Release；助手「内置汉化 → 替换汉化」会从 `suckbus/vodka-zh` 的 Releases 按版本匹配下载，并用内置 SHA-256 校验（v0.9.2：`4ddcc85bbd749878954ee454fb45a0040355413b05b0322840dde287792d8838`；v0.9.1：`c50715ff6cc161f9a00a93afa10096bb3091ce6987a03cb4e94fcacb36e9eea2`；v0.9.0：`732ec6d444db8350d4f0c89396d2402a3eb00957a6cf932130c440eda7ce40b8`）。新增版本时需同步更新助手里的版本/哈希目录。
+- **给 VodkaRuntimeHelper 自动识别用**：tag 用 `v0.9.2-zh.1` 这类含版本号的形式，附件为 `.exe`（各版本统一命名 `vodka.exe`），并且是已发布（非 draft）的 Release；助手「内置汉化 → 替换汉化」会从 `suckbus/vodka-zh` 的 Releases 按版本匹配下载，并用内置 SHA-256 校验（v0.9.2：`4ddcc85bbd749878954ee454fb45a0040355413b05b0322840dde287792d8838`；v0.9.1：`c50715ff6cc161f9a00a93afa10096bb3091ce6987a03cb4e94fcacb36e9eea2`；v0.9.0：`732ec6d444db8350d4f0c89396d2402a3eb00957a6cf932130c440eda7ce40b8`）。新增版本时需同步更新助手里的版本/哈希目录。
 
 ## 许可与致谢
 
-- 本汉化补丁为 VODKA 的衍生作品，随上游采用 **GPL-3.0-or-later**，见 [LICENSE](LICENSE)；上游版权归 [skuza-oss/vodka](https://github.com/skuza-oss/vodka) 及其贡献者所有。
+- 本汉化补丁为 VODKA 的衍生作品，随上游采用 **GPL-3.0-or-later**，见 [LICENSE](LICENSE)；上游版权归 skuza 及 VODKA 项目贡献者所有。
 - 其他第三方组件与完整声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 中文字体：v0.8.x / v0.9.x 内嵌 **Noto Sans SC** 子集（SIL Open Font License 1.1，来自 [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc)）；v0.7.7 点阵由系统宋体渲染生成，不随仓库分发字体文件。
 - Archivo 字体（SIL OFL 1.1）来自上游仓库。
@@ -135,4 +144,4 @@ vodka-zh/
 
 ### English summary
 
-Unofficial Simplified Chinese localization for the in-game overlay (F9 perf HUD, F10 settings menu, notifications) of VODKA. Patches target upstream tags `v0.9.2`, `v0.9.1`, `v0.9.0`, `v0.8.1` (the 0.8.1 prebuilt also works on 0.8.0) and `v0.7.7`; prebuilt `vodka.exe` binaries are attached to Releases. For v0.9.2, replace only `vodka.exe` in a complete official v0.9.2 install (keep the official `vodka-launcher.exe` and `shader-replace/` from the same release). Upstream sources (including tags v0.9.0–v0.9.2) are now hosted at `https://git.gtahub.st/skuza/vodka` (the old `git.vodka.build` URL redirects to a landing page). Build with `bash build.sh 0.9.2` (embeds the official v0.9.2 build stamp by default so the launcher pairs it cleanly). Licensed under GPL-3.0-or-later, same as upstream. Not affiliated with the VODKA project.
+Unofficial Simplified Chinese localization for the in-game overlay (F9 perf HUD, F10 settings menu, notifications) of VODKA. Patches target upstream tags `v0.9.2`, `v0.9.1`, `v0.9.0`, `v0.8.1` (the 0.8.1 prebuilt also works on 0.8.0) and `v0.7.7`; prebuilt `vodka.exe` binaries are attached to Releases. For v0.9.2, replace only `vodka.exe` in a complete official v0.9.2 install (keep the official `vodka-launcher.exe` and `shader-replace/` from the same release). Release assets are named `vodka.exe`. Upstream sources are no longer publicly reachable; building from source requires a local copy of the corresponding VODKA tag tree: `bash build.sh 0.9.2 /path/to/vodka-0.9.2` (embeds the official v0.9.2 build stamp by default so the launcher pairs it cleanly). Licensed under GPL-3.0-or-later, same as upstream. Not affiliated with the VODKA project.

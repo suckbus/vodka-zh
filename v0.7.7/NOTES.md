@@ -63,10 +63,10 @@
 ## 复现 / 后续维护
 
 - 补丁：`v0.7.7/vodka-zh-0.7.7.patch`（31 个文件，884 增 / 577 删，含 `cjk16.bin` 二进制；`git apply --binary`）。
-- 一键构建（在仓库根目录执行；首次自动克隆 `v0.7.7` tag 并套补丁，之后增量编译）：
+- 一键构建（在仓库根目录执行；需自备 `v0.7.7` 源码目录，传入目录后首次自动套补丁，之后增量编译）：
 
   ```bash
-  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.7.7
+  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.7.7 /path/to/vodka-0.7.7
   # 已经有一份打好补丁的源码树时，直接指定目录：
   VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.7.7 /path/to/vodka-zh
   ```

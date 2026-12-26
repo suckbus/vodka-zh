@@ -1,6 +1,6 @@
 # VODKA v0.9.1 覆盖层汉化说明（F9 / F10 / 通知）
 
-适用版本：VODKA **v0.9.1**（上游发布于 `https://git.vodka.build/skuza/vodka` tag `v0.9.1`，提交 `b97d1a94dc5a3dd8f063efb51b03c734fbf9af59`）。
+适用版本：VODKA **v0.9.1**（tag `v0.9.1`，提交 `b97d1a94dc5a3dd8f063efb51b03c734fbf9af59`）。
 0.9.1 相对 0.9.0 修改了 3,261 个文件（其中 Rust 源码约 210 个），F10 设置菜单、F9 状态行、按键绑定、超分/光追状态行和通知均有新增或改写的英文文案，0.9.0 汉化不能直接用，**需要更新汉化**。
 
 ## 为什么必须更新汉化
@@ -17,7 +17,7 @@
 | ├ 官方 `vodka.exe`（包内原版） | 41,388,032 字节 | `b9df5fb8354f0c940c2549e86c330996f026f0b571927f3e58c8b7a2148aa346` |
 | ├ 官方 `vodka-launcher.exe`（v0.9.1） | 20,782,080 字节 | `5b6c144fad206eb7d7ad7be08bff07b97ede90a575627a0dbac125fa06f0ef38` |
 | 官方 `VODKA-Setup.exe`（0.9.1 安装器） | — | `f8717ec41bc018cccf6e2a35fecb4c01cfbaca4fa3e28f3895f1a84f95798ccd`（与官方 SHA256SUMS 一致） |
-| **汉化版 `vodka.exe`**（Release 附件 `vodka-v0.9.1-zh.exe`） | 40,084,992 字节 | `c50715ff6cc161f9a00a93afa10096bb3091ce6987a03cb4e94fcacb36e9eea2` |
+| **汉化版 `vodka.exe`**（Release 附件 `vodka.exe`） | 40,084,992 字节 | `c50715ff6cc161f9a00a93afa10096bb3091ce6987a03cb4e94fcacb36e9eea2` |
 
 > 汉化版由上游 `v0.9.1` 源码 `cargo build --release --locked -p larp --target x86_64-pc-windows-msvc` 自编译
 > （仓库锁定工具链 Rust `1.98.1`，`RUSTFLAGS="-C target-cpu=x86-64-v3"`，`VODKA_BUILD_ID="b97d1a94dc5a-20261223022120"`），
@@ -27,7 +27,7 @@
 ## 替换 / 回滚
 
 1. 解压官方 `vodka-win64.zip`（0.9.1，含 0.9.1 的 `vodka-launcher.exe` 与 0.9.1 的 `shader-replace\`）到游戏用的 VODKA 目录（保留原有 `settings.ini` / `bindings.ini` 与缓存即可）。
-2. 把解压出的 `vodka.exe` 备份为 `vodka.exe.orig`，再用汉化版 `vodka.exe`（附件名 `vodka-v0.9.1-zh.exe`，重命名即可）覆盖 `vodka.exe`。
+2. 把解压出的 `vodka.exe` 备份为 `vodka.exe.orig`，再用 Release 附件 `vodka.exe`（无需重命名）覆盖 `vodka.exe`。
    其它文件（launcher、shader-replace、缓存、settings.ini / bindings.ini）都不需要动。
 3. 回滚：把 `vodka.exe.orig` 改回 `vodka.exe`（或用官方 zip 重新解压）。
 
@@ -64,24 +64,25 @@
 
 - 源码内断言英文文案的单元测试未修改（如 `settings.rs` 中 `Game Default (TAAU)` 断言），只做 release 构建与样张渲染验证。
 - 自编译版未使用官方 PGO。
-- **上游仓库地址变更**：GitHub 镜像 `skuza-oss/vodka` 已于 2026-12-22 被 DMCA 封禁（HTTP API 返回 `Repository access blocked` / `dmca`），0.9.1 起上游源码与发布均在 `https://git.vodka.build/skuza/vodka`。本版本 `build.sh` 对 `0.9.1` 默认从 `git.vodka.build` 克隆（0.9.0 及更早 tag 保留原地址逻辑）。
-- **若看到「缺少匹配的构建标记」警告**：把 `VODKA_BUILD_ID` 设为 `zh-...` 等非 `12位hex-14位数字` 格式的自编译版会被官方启动器判为无标记开发版，在启动预检/健康检查中弹出「此自定义或开发版 vodka.exe 缺少匹配的构建标记」警告，并限制启动器内 DXR 驱动设置修复/还原。改用本 Release 的 `vodka-v0.9.1-zh.exe` 覆盖 `vodka.exe` 即可消除（已内嵌官方 `b97d1a94dc5a-20261223022120` 构建标记）。
+- **若看到「缺少匹配的构建标记」警告**：把 `VODKA_BUILD_ID` 设为 `zh-...` 等非 `12位hex-14位数字` 格式的自编译版会被官方启动器判为无标记开发版，在启动预检/健康检查中弹出「此自定义或开发版 vodka.exe 缺少匹配的构建标记」警告，并限制启动器内 DXR 驱动设置修复/还原。改用本 Release 的附件 `vodka.exe` 覆盖原 `vodka.exe` 即可消除（已内嵌官方 `b97d1a94dc5a-20261223022120` 构建标记）。
 
 ## 复现 / 后续维护
 
 - 补丁：`v0.9.1/vodka-zh-0.9.1.patch`（46 个文件，+1,269 / −1,176，含 `NotoSansSC.ttf` 二进制；已在全新解压/克隆的上游 `v0.9.1` 上验证 `git apply --binary` 干净应用、`git apply --reverse --check` 通过，且与构建用源码树逐文件一致）。
-- 一键构建（在仓库根目录执行）：
+- 一键构建（在仓库根目录执行，需自备 `v0.9.1` 源码目录）：
 
   ```bash
-  bash build.sh 0.9.1
-  # 已有打好补丁的源码树时：
+  # 传入已准备好的 v0.9.1 源码目录（首次会自动套用补丁）
+  bash build.sh 0.9.1 /path/to/vodka-0.9.1
+  # 源码目录已打好补丁时直接增量编译：
   bash build.sh 0.9.1 /path/to/vodka-zh-091
   ```
 
 - 手动构建：
 
   ```bash
-  git clone --depth 1 --branch v0.9.1 https://git.vodka.build/skuza/vodka.git vodka-0.9.1
+  # 已有源码目录可跳过这行；需要重新获取时使用自备可用的源码仓库地址
+  git clone --depth 1 --branch v0.9.1 <VODKA 源码仓库地址> vodka-0.9.1
   cd vodka-0.9.1
   git apply --binary ../v0.9.1/vodka-zh-0.9.1.patch
   VODKA_BUILD_ID="b97d1a94dc5a-20261223022120" cargo build --release --locked -p larp --target x86_64-pc-windows-msvc

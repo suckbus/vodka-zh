@@ -4,7 +4,7 @@ This project is a community Simplified Chinese localization (derivative work) of
 
 ## VODKA
 
-- Source: [skuza-oss/vodka](https://github.com/skuza-oss/vodka) (GPL-3.0-or-later)
+- Upstream project: VODKA (GPL-3.0-or-later)
 - Patches under `v0.9.0/`, `v0.8.1/` and `v0.7.7/` apply to the corresponding upstream tags; upstream copyright belongs to skuza and VODKA contributors.
 
 ## Fonts

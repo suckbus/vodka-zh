@@ -95,15 +95,15 @@
 ## 复现 / 后续维护
 
 - 补丁：`v0.9.0/vodka-zh-0.9.0.patch`（44 个文件，+1,168 / −1,133，含 `NotoSansSC.ttf` 二进制；`git apply --binary`，已在全新解压的 v0.9.0 上验证可干净应用，且 `git apply --reverse --check` 通过）。
-- 一键构建（在仓库根目录执行；首次自动克隆 `v0.9.0` tag 并套补丁，之后增量编译）：
+- 一键构建（在仓库根目录执行；需自备 `v0.9.0` 源码目录，传入目录后首次自动套补丁，之后增量编译）：
 
   ```bash
-  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.9.0
+  VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.9.0 /path/to/vodka-0.9.0
   # 已经有一份打好补丁的源码树时，直接指定目录：
   VODKA_RUST_TOOLCHAIN=stable bash build.sh 0.9.0 /path/to/vodka-zh-090
   ```
 
   构建脚本环境变量：`RUSTFLAGS`（默认 `-C target-cpu=x86-64-v3`）、`DXC`（默认自动找 Windows Kits 10 下最新 `dxc.exe`）、
-  `VODKA_MIRROR`（克隆镜像前缀）、`VODKA_RUST_TOOLCHAIN`（本机没有锁定的 1.98.1 时用 `stable` 覆盖）。
+  `VODKA_RUST_TOOLCHAIN`（本机没有锁定的 1.98.1 时用 `stable` 覆盖）、`VODKA_UPSTREAM_URL`（自备可用的源码仓库地址，需自动克隆时使用）。
 - 改文案后补字：`python tools/mk_cjk_font.py .build/vodka-0.9.0 "NotoSansSC[wght].ttf"`（`NotoSansSC[wght].ttf` 取自 [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc)），再重新 `git diff --binary > v0.9.0/vodka-zh-0.9.0.patch`。
 - 中文样张：`cargo run --release -p larp-overlay --example preview -- ember 1.0 <输出目录>`（注意 `examples/preview.rs` 的 `VERSION` 是上游常量；重新生成前先 `touch crates/larp-overlay/src/lib.rs` 或 `cargo clean -p larp-overlay`，避免复用旧的 `preview.exe` 缓存）。

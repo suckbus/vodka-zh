@@ -8,13 +8,12 @@
 #   bash build.sh 0.8.1 [源码目录]
 #   bash build.sh 0.7.7 [源码目录]
 #
-# 源码目录默认 .build/vodka-<版本>（已被 .gitignore 忽略）：
-#   不存在则自动 git clone 对应 tag，并 git apply --binary 补丁；
-#   已存在且是打过补丁的源码树，则直接增量编译（保留 target/，约 5–7 分钟）。
+# 源码目录默认为 .build/vodka-<版本>（已被 .gitignore 忽略），需自备对应版本（tag）的 VODKA 源码：
+#   将已克隆/解压的源码目录作为第二个参数传入，或设置 VODKA_UPSTREAM_URL 让脚本自动 git clone 对应 tag；
+#   未打过补丁会 git apply --binary 补丁；已打过补丁则直接增量编译（保留 target/，约 5–7 分钟）。
 #
 # 环境变量（均可选）：
-#   VODKA_MIRROR         克隆 GitHub 时使用的前缀，如 https://gh-proxy.com/ （仅对 GitHub 上游生效）
-#   VODKA_UPSTREAM_URL   覆盖上游仓库地址（默认 0.9.2 / 0.9.1 用 https://git.gtahub.st/skuza/vodka.git，其余用 GitHub 镜像）
+#   VODKA_UPSTREAM_URL   自备可用的 VODKA 源码仓库地址（源码目录不存在时才会用它克隆对应 tag）
 #   VODKA_RUST_TOOLCHAIN 覆盖 rust-toolchain.toml 锁定的版本，如 stable
 #   RUSTFLAGS            默认 "-C target-cpu=x86-64-v3"，可覆盖为 "-C target-cpu=native" 等
 #   DXC                  dxc.exe 路径；未设置时自动在 Windows Kits\10\bin 下查找
@@ -33,32 +32,20 @@ PATCH="$ROOT/v$VER/vodka-zh-$VER.patch"
 [ -f "$PATCH" ] || { echo "缺少补丁：$PATCH" >&2; exit 1; }
 
 REPO="${2:-$ROOT/.build/vodka-$VER}"
-if [ -n "${VODKA_UPSTREAM_URL:-}" ]; then
-  UPSTREAM="$VODKA_UPSTREAM_URL"
-elif [ "$VER" = "0.9.2" ] || [ "$VER" = "0.9.1" ]; then
-  UPSTREAM="https://git.gtahub.st/skuza/vodka.git"
-else
-  UPSTREAM="https://github.com/skuza-oss/vodka.git"
-fi
+UPSTREAM="${VODKA_UPSTREAM_URL:-}"
 TAG="v$VER"
 
 if [ ! -f "$REPO/Cargo.toml" ]; then
+  if [ -z "$UPSTREAM" ]; then
+    echo "未找到 VODKA $TAG 源码：$REPO" >&2
+    echo "请先将对应 tag 的 VODKA 源码目录作为第二个参数传入：bash build.sh $VER /path/to/vodka-$VER" >&2
+    echo "或设置 VODKA_UPSTREAM_URL 为可用的 VODKA 源码仓库地址后重试。" >&2
+    exit 1
+  fi
   echo "==> 克隆 VODKA $TAG 到 $REPO"
   rm -rf "$REPO"
   mkdir -p "$(dirname "$REPO")"
-  if [ -n "${VODKA_MIRROR:-}" ]; then
-    git clone --depth 1 --branch "$TAG" "${VODKA_MIRROR%/}/$UPSTREAM" "$REPO"
-  else
-    git clone --depth 1 --branch "$TAG" "$UPSTREAM" "$REPO" || {
-      if [[ "$UPSTREAM" == https://github.com/* ]]; then
-        echo "==> 直连 GitHub 失败，改用 gh-proxy 镜像重试" >&2
-        rm -rf "$REPO"
-        git clone --depth 1 --branch "$TAG" "https://gh-proxy.com/$UPSTREAM" "$REPO"
-      else
-        exit 1
-      fi
-    }
-  fi
+  git clone --depth 1 --branch "$TAG" "$UPSTREAM" "$REPO"
 fi
 
 REPO="$(cd "$REPO" && pwd)"
